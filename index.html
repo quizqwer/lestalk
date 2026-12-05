@@ -167,7 +167,7 @@ textarea{resize:none}
     <select id="p-region"><option value="">請選擇</option><option>北部</option><option>中部</option><option>南部</option><option>東部</option><option>離島</option><option>海外</option></select>
     <div class="f" style="font-weight:700;font-size:14.5px;margin:14px 0 6px">自我認同（可複選）</div>
     <div class="chips" id="p-ids"></div>
-    <label class="f" for="p-intro">一句話自介（選填）</label>
+    <label class="f" for="p-intro">一句話自介（必填）</label>
     <textarea id="p-intro" rows="2" maxlength="40" placeholder="例如：最近在追劇，想找人聊天"></textarea>
     <div class="hint">不要寫 LINE、IG、電話這類聯絡方式。</div>
   </div>
@@ -294,6 +294,15 @@ async function isBanned(){
   return s.numChildren() >= window.LES.BAN_REPORTS;
 }
 
+// 小卡一邊填一邊存在這支手機（下次打開自動帶入，不會上傳）
+$("s-profile").addEventListener("input", saveDraft); $("s-profile").addEventListener("change", saveDraft);
+function saveDraft(){
+  store.set("les_profile", {
+    p: { name: $("p-name").value.trim(), age: $("p-age").value, region: $("p-region").value, ids: checked("p-ids"), intro: $("p-intro").value.trim() },
+    w: { ages: checked("w-ages"), types: checked("w-types"), near: $("w-near").checked }
+  });
+}
+
 // ---------- 入口 ----------
 $("ok18").addEventListener("change", e => $("go1").disabled = !e.target.checked);
 $("go1").addEventListener("click", () => show("s-profile"));
@@ -301,6 +310,7 @@ $("go2").addEventListener("click", () => {
   const p = { name: $("p-name").value.trim() || LAZY, age: $("p-age").value, region: $("p-region").value, ids: checked("p-ids"), intro: $("p-intro").value.trim() };
   if (!p.age) return alertBox("請選擇年紀");
   if (!p.region) return alertBox("請選擇地區");
+  if (p.intro.length < 2) { $("p-intro").focus(); return alertBox2("請寫一句話自介", "簡單一句就好，例如「最近在追劇，想找人聊天」，對方比較知道怎麼開口 😊"); }
   if (hasBlockWord(p.name + p.intro) || window.LES.SCAM_WORDS.test(p.intro)) return alertBox("暱稱或自介裡有不能使用的字，也不要放聯絡方式喔");
   me = p; want = { ages: checked("w-ages"), types: checked("w-types"), near: $("w-near").checked };
   store.set("les_profile", { p: { ...p, name: $("p-name").value.trim() }, w: want });
