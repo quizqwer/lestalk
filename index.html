@@ -26,7 +26,6 @@ window.FIREBASE_CONFIG = {
   appId: "1:876805063945:web:36c9aab7f8c02df2d33fd8"
 };
 window.LES = {
-  FEEDBACK_URL: "",        // 回報寄 email：貼上 Apps Script 的 /exec 網址（教學在「回報寄信_設定教學.txt」）
   BAN_REPORTS: 5,          // 被幾個不同的人檢舉就不能再進來
   MAX_LEN: 300,            // 一則訊息最多幾個字
   BLOCK_WORDS: ["約炮","炮友","一夜情","援交","性愛","裸照","做愛","約砲","砲友","喝茶","包養"], // 這些字不能送出
@@ -106,7 +105,6 @@ textarea{resize:none}
 .qbtn{flex:none;width:46px;height:46px;align-self:flex-end;border-radius:50%;background:var(--pale);font-size:22px;line-height:1}
 .qbtn.pulse{animation:qp 1.6s ease-in-out 3}
 @keyframes qp{50%{transform:scale(1.15);box-shadow:0 0 0 6px rgba(60,110,99,.15)}}
-.sbtn.more{padding:7px 10px;letter-spacing:1px}
 .endbar{display:flex;align-items:center;gap:12px;padding:12px 14px;background:#fbefe9;border-top:1px solid #efcdbf}
 .endbar div{flex:1}.endbar b{display:block;color:var(--warn);font-size:15.5px}.endbar span{font-size:12.5px;color:var(--soft)}
 .endbar .btn{width:auto;min-height:46px;padding:0 22px;font-size:15.5px;flex:none;margin:0}
@@ -115,7 +113,6 @@ textarea{resize:none}
 .qcard small{display:block;font-size:12px;color:var(--soft);font-weight:700}
 .qcard b{display:block;font-size:16.5px;margin:6px 0;line-height:1.45}
 .qcard span{font-size:12.5px;color:var(--soft)}
-.fb-link{display:block;margin:22px auto 0;font-size:12px;color:var(--soft);opacity:.7;text-decoration:underline;background:none;padding:4px}
 /* 對話框 */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:9;padding:16px}
 .sheet{background:var(--surface);border-radius:24px;padding:20px;width:100%;max-width:520px}
@@ -150,7 +147,6 @@ textarea{resize:none}
   </div>
   <label class="check"><input type="checkbox" id="ok18"> <span>我已滿 18 歲，也同意遵守聊天守則</span></label>
   <button class="btn" id="go1" disabled>開始</button>
-  <button type="button" class="fb-link" data-fb="1">回報問題</button>
 </main>
 
 <!-- 2. 填小卡 -->
@@ -182,7 +178,6 @@ textarea{resize:none}
     <div class="hint">條件越多，等待時間可能越久。</div>
   </div>
   <button class="btn" id="go2">開始配對</button>
-  <button type="button" class="fb-link" data-fb="1">回報問題</button>
 </main>
 
 <!-- 3. 等待配對 -->
@@ -195,7 +190,6 @@ textarea{resize:none}
     <button class="btn ghost" id="cancel" style="margin-top:14px">回去改條件</button>
   </div>
   <div class="scam"><b>⚠️ 提醒</b>：聊天中提到匯款、投資、點數、借錢的，請直接檢舉。</div>
-  <button type="button" class="fb-link" data-fb="1">回報問題</button>
 </main>
 
 <!-- 4. 被停權 -->
@@ -204,7 +198,6 @@ textarea{resize:none}
     <h2>暫時無法進入聊天室</h2>
     <p style="margin:0">這個裝置被太多人檢舉，已經不能再使用 LEStalk。如果妳覺得是誤會，可以私訊「女同人格」Threads 帳號說明。</p>
   </div>
-  <button type="button" class="fb-link" data-fb="1">回報問題</button>
 </main>
 
 <!-- 5. 聊天 -->
@@ -216,7 +209,6 @@ textarea{resize:none}
         <button class="sbtn r" id="b-report">檢舉</button>
         <button class="sbtn" id="b-next">換人</button>
         <button class="sbtn" id="b-leave">離開</button>
-        <button class="sbtn more" id="b-more" aria-label="更多">⋯</button>
       </div>
     </div>
     <div class="tags" id="peer-tags"></div>
@@ -506,42 +498,6 @@ $("b-q").addEventListener("click", () => {
   $("sheet").onclick = e => {
     const b = e.target.closest("button"); if (!b) return;
     closeSheet(); if (!b.dataset.x) drawQ(b.dataset.c);
-  };
-});
-
-// ---------- 回報問題給作者 ----------
-function openFeedback(){
-  const cats = ["連不上／一直轉圈","配對不到人","訊息送不出去","畫面跑版","功能建議","其他"];
-  sheet("<h2>回報問題給作者</h2><p class='muted' style='margin:0 0 6px'>遇到怪怪的地方，或有想要的功能，都可以跟我說 🙏 不會傳出妳的聊天內容。</p>" +
-    "<div class='chips' id='fb-cat'>" + cats.map((t, n) => "<label class='chip'><input type='radio' name='fbc' value='" + t + "'" + (n ? "" : " checked") + "><span>" + t + "</span></label>").join("") + "</div>" +
-    "<label class='f' for='fb-t'>發生什麼事？</label><textarea id='fb-t' rows='4' maxlength='500' placeholder='例如：按了開始配對，等了 5 分鐘都沒有人'></textarea>" +
-    "<label class='f' for='fb-c'>想收到回覆的話，留個 Threads／IG 帳號（選填）</label><input type='text' id='fb-c' maxlength='60' placeholder='@帳號'>" +
-    "<button class='btn' data-send='1'>送出</button><button class='btn' data-x='1' style='background:none;color:var(--soft)'>取消</button>");
-  $("sheet").onclick = async e => {
-    const b = e.target.closest("button"); if (!b) return;
-    if (!b.dataset.send) return closeSheet();
-    const t = $("fb-t").value.trim(); const c = (document.querySelector("#fb-cat input:checked") || {}).value || "其他";
-    if (!t) return $("fb-t").focus();
-    if (Date.now() - store.get("les_fb_ts", 0) < 60000) { closeSheet(); return alertBox2("剛剛已經收到囉", "一分鐘後才能再回報一次，謝謝妳 🤍"); }
-    const info = { c: c, t: t.slice(0, 500), contact: $("fb-c").value.trim().slice(0, 60), page: roomId ? "聊天中" : (document.querySelector("main:not(.hide)") || {}).id || "", ua: navigator.userAgent.slice(0, 200), w: innerWidth + "x" + innerHeight, ts: TS };
-    let ok = false;
-    if (window.LES.FEEDBACK_URL) {
-      try { await fetch(window.LES.FEEDBACK_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({}, info, { ts: new Date().toLocaleString("zh-TW", { timeZone: "Asia/Taipei" }) })) }); ok = true; } catch(err) {}
-    }
-    if (db && uid) { try { await db.ref("feedback").push(info); ok = true; } catch(err) {} }
-    closeSheet();
-    if (ok) { store.set("les_fb_ts", Date.now()); alertBox2("收到了，謝謝妳！", "我會盡快看，一起把 LEStalk 變得更好 🌈"); }
-    else alertBox2("沒有送出成功", "請稍後再試，或私訊「女同人格」Threads 帳號。");
-  };
-}
-document.querySelectorAll("[data-fb]").forEach(b => b.addEventListener("click", openFeedback));
-$("b-more").addEventListener("click", () => {
-  sheet("<h2>更多</h2><button class='btn ghost' data-m='rules'>聊天守則</button><button class='btn ghost' data-m='fb'>回報問題給作者</button><button class='btn' data-x='1' style='background:none;color:var(--soft)'>關閉</button>");
-  $("sheet").onclick = e => {
-    const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.m === "fb") return openFeedback();
-    if (b.dataset.m === "rules") return alertBox2("聊天守則", "滿 18 歲才能使用；尊重每個人，不騷擾、不歧視、不傳色情；不要給聯絡方式、不匯款、不點陌生連結；遇到不舒服的人直接按「檢舉」。");
-    closeSheet();
   };
 });
 
