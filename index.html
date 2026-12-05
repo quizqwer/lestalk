@@ -30,7 +30,9 @@ window.LES = {
   BAN_REPORTS: 5,          // 被幾個不同的人檢舉就不能再進來
   MAX_LEN: 300,            // 一則訊息最多幾個字
   BLOCK_WORDS: ["約炮","炮友","一夜情","援交","性愛","裸照","做愛","約砲","砲友","喝茶","包養"], // 這些字不能送出
-  SCAM_WORDS: /(line|賴|加我|加ig|ig[:：]|匯款|轉帳|帳戶|投資|借錢|點數|儲值|代購|兼職|博弈|虛擬幣|usdt|http|www\.|\.com|\.tw)/i
+  SCAM_WORDS: /(line|賴|加我|加ig|ig[:：]|匯款|轉帳|帳戶|投資|借錢|點數|儲值|代購|兼職|博弈|虛擬幣|usdt|http|www\.|\.com|\.tw)/i, // 小卡（暱稱、自介）不能放這些
+  MONEY_WORDS: /(匯款|轉帳|帳戶|投資|借錢|點數|儲值|代購|兼職|博弈|虛擬幣|usdt|http|www\.|\.com|\.tw)/i,  // 聊天中出現 → 防詐提醒
+  CONTACT_WORDS: /(line|賴|加我|ig|instagram|threads|脆|telegram|tg|電話|手機|09\d{2})/i      // 聊天中出現 → 溫和提醒一次（可以交換）
 };
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -138,6 +140,7 @@ textarea{resize:none}
       <li>僅限滿 18 歲。</li>
       <li>尊重每一個人，不騷擾、不歧視、不傳色情內容。</li>
       <li>不能傳圖片；有些字詞會被擋下。</li>
+      <li>聊得來可以交換聯絡方式，但小卡上不能放。</li>
       <li>遇到不舒服的人，按「檢舉」：被 5 個不同的人檢舉，就不能再進來。</li>
       <li>聊天結束後訊息會刪除，我們不保存對話。</li>
     </ol>
@@ -358,7 +361,7 @@ function openRoom(id){
   cleanup(); roomId = id;
   const room = db.ref("rooms/" + id);
   room.onDisconnect().remove(); // 關掉頁面＝離開，整個聊天室連同訊息一起刪掉
-  $("msgs").innerHTML = ""; show("chat");
+  $("msgs").innerHTML = ""; show("chat"); contactTipShown = false;
   $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人"; $("endbar").classList.add("hide"); $("composer").classList.remove("hide");
   room.once("value", s => {
     const r = s.val(); if (!r) return ended();
@@ -402,6 +405,7 @@ function openRoom(id){
   offs.push(() => msgs.off("child_added", add), () => room.child("members").off("value", gone), () => room.onDisconnect().cancel());
   setTimeout(() => $("text").focus(), 100);
 }
+let contactTipShown = false;
 function bubble(v, key){
   if (v.q) {
     const c = document.createElement("div"); c.className = "qcard";
@@ -411,8 +415,11 @@ function bubble(v, key){
   const el = document.createElement("div");
   el.className = "m " + (v.u === uid ? "me" : "them"); el.textContent = v.t; el.dataset.k = key || ""; $("msgs").appendChild(el);
   if (v.u === uid) updateSeen();
-  if (v.u !== uid && window.LES.SCAM_WORDS.test(v.t)) {
-    const f = document.createElement("div"); f.className = "flag"; f.textContent = "⚠️ 對方提到聯絡方式、連結或金錢，請小心詐騙"; $("msgs").appendChild(f);
+  if (v.u !== uid && window.LES.MONEY_WORDS.test(v.t)) {
+    const f = document.createElement("div"); f.className = "flag"; f.textContent = "⚠️ 對方提到金錢或連結，請小心詐騙"; $("msgs").appendChild(f);
+  } else if (window.LES.CONTACT_WORDS.test(v.t) && !contactTipShown) {
+    contactTipShown = true;
+    sys("💡 要交換聯絡方式嗎？覺得聊得來再給就好，也可以先多聊幾句再決定。");
   }
   $("msgs").scrollTop = $("msgs").scrollHeight;
 }
@@ -554,7 +561,7 @@ $("b-more").addEventListener("click", () => {
   $("sheet").onclick = e => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.m === "fb") return openFeedback();
-    if (b.dataset.m === "rules") return alertBox2("聊天守則", "滿 18 歲才能使用；尊重每個人，不騷擾、不歧視、不傳色情；不要給聯絡方式、不匯款、不點陌生連結；遇到不舒服的人直接按「檢舉」。");
+    if (b.dataset.m === "rules") return alertBox2("聊天守則", "滿 18 歲才能使用；尊重每個人，不騷擾、不歧視、不傳色情；聊得來再交換聯絡方式，不匯款、不點陌生連結；遇到不舒服的人直接按「檢舉」。");
     closeSheet();
   };
 });
