@@ -147,6 +147,9 @@ textarea{resize:none}
     <h2>想跟誰聊</h2>
     <div class="f" style="font-weight:700;font-size:14.5px;margin:6px 0 6px">年紀（不選就是不限）</div>
     <div class="chips" id="w-ages"></div>
+    <div class="f" style="font-weight:700;font-size:14.5px;margin:14px 0 6px">想找的類型（不選就是不限）</div>
+    <div class="chips" id="w-types"></div>
+    <div class="hint">選了之後，只會配到小卡上有勾那個類型的人。</div>
     <label class="check"><input type="checkbox" id="w-near"> <span>只想跟同地區的人聊</span></label>
     <div class="hint">條件越多，等待時間可能越久。</div>
   </div>
@@ -159,7 +162,8 @@ textarea{resize:none}
     <h2 id="wait-t">正在幫妳找聊天對象</h2>
     <div class="dots"><i></i><i></i><i></i></div>
     <p class="muted" id="wait-s">目前有 — 人在線</p>
-    <button class="btn ghost" id="cancel" style="margin-top:14px">取消</button>
+    <p class="muted hide" id="wait-long" style="margin-top:12px">等比較久了嗎？條件放寬一點（例如類型、年紀改成不限），會比較快配到。</p>
+    <button class="btn ghost" id="cancel" style="margin-top:14px">回去改條件</button>
   </div>
   <div class="scam"><b>⚠️ 提醒</b>：聊天中提到匯款、投資、點數、借錢的，請直接檢舉。</div>
 </main>
@@ -199,12 +203,14 @@ textarea{resize:none}
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const IDS = ["女同志","雙性戀","泛性戀","酷兒","還在探索","T","P","不分","不想說"];
+const IDS = ["女同志","雙性戀","泛性戀","酷兒","還在探索","T","P","H（不分）","不想說"];
+const TYPES = ["T","P","H（不分）"];
 const AGES = ["18–20","21–24","25–29","30–34","35–39","40+"];
 const NAMES = ["小魚","海獺","橘貓","雲朵","月亮","松鼠","企鵝","柚子","草莓","兔兔","鯨魚","星星"];
 const store = { get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
 
 $("p-ids").innerHTML = IDS.map(t => "<label class='chip'><input type='checkbox' value='" + t + "'><span>" + t + "</span></label>").join("");
+$("w-types").innerHTML = TYPES.map(t => "<label class='chip'><input type='checkbox' value='" + t + "'><span>" + t + "</span></label>").join("");
 $("w-ages").innerHTML = AGES.map(t => "<label class='chip'><input type='checkbox' value='" + t + "'><span>" + t + "</span></label>").join("");
 const checked = id => [...document.querySelectorAll("#" + id + " input:checked")].map(i => i.value);
 const show = id => ["s-gate","s-profile","s-wait","s-banned","chat"].forEach(s => $(s).classList.toggle("hide", s !== id));
@@ -215,6 +221,7 @@ if (saved) {
   $("p-name").value = saved.p.name || ""; $("p-age").value = saved.p.age || ""; $("p-region").value = saved.p.region || ""; $("p-intro").value = saved.p.intro || "";
   document.querySelectorAll("#p-ids input").forEach(i => i.checked = (saved.p.ids || []).includes(i.value));
   document.querySelectorAll("#w-ages input").forEach(i => i.checked = (saved.w.ages || []).includes(i.value));
+  document.querySelectorAll("#w-types input").forEach(i => i.checked = (saved.w.types || []).includes(i.value));
   $("w-near").checked = !!saved.w.near;
 }
 
@@ -253,17 +260,20 @@ $("go2").addEventListener("click", () => {
   if (!p.age) return alertBox("請選擇年紀");
   if (!p.region) return alertBox("請選擇地區");
   if (hasBlockWord(p.name + p.intro) || window.LES.SCAM_WORDS.test(p.intro)) return alertBox("暱稱或自介裡有不能使用的字，也不要放聯絡方式喔");
-  me = p; want = { ages: checked("w-ages"), near: $("w-near").checked };
+  me = p; want = { ages: checked("w-ages"), types: checked("w-types"), near: $("w-near").checked };
   store.set("les_profile", { p: { ...p, name: $("p-name").value.trim() }, w: want });
   findMatch();
 });
 
 // ---------- 配對 ----------
-const fits = (a, aw, b) => (!aw.ages.length || aw.ages.includes(b.age)) && (!aw.near || a.region === b.region);
+const fits = (a, aw, b) => (!(aw.ages || []).length || aw.ages.includes(b.age)) &&
+  (!(aw.types || []).length || (b.ids || []).some(x => aw.types.includes(x))) &&
+  (!aw.near || a.region === b.region);
 async function findMatch(){
   if (!db || !uid) return alertBox("還在連線，請稍等一下（如果一直這樣，代表 Firebase 還沒設定好）");
   if (await isBanned()) return show("s-banned");
   show("s-wait"); $("wait-t").textContent = "正在幫妳找聊天對象";
+  $("wait-long").classList.add("hide"); clearTimeout(window._lt); window._lt = setTimeout(() => $("wait-long").classList.remove("hide"), 30000);
   const snap = await db.ref("queue").orderByChild("ts").limitToFirst(60).once("value");
   const list = []; snap.forEach(c => { list.push([c.key, c.val()]); });
   for (const [k, v] of list) {
