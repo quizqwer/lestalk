@@ -363,7 +363,7 @@ function openRoom(id){
     $("typing").innerHTML = on ? esc(callName(peer)) + " 正在輸入<i></i><i></i><i></i>" : "";
   });
   // 對方狀態：在聊天室／切到別的 App／離開
-  const myState = room.child("state/" + uid); myState.onDisconnect().remove(); myState.set(document.visibilityState === "visible" ? "here" : "away");
+  const myState = room.child("state/" + uid); myState.onDisconnect().set("left"); myState.set(document.visibilityState === "visible" ? "here" : "away");
   let peerSeen = false, awayTimer = null, wasAway = false;
   const st = room.child("state").on("value", s => {
     const all = s.val() || {}; const v = Object.keys(all).filter(k => k !== uid).map(k => all[k])[0];
@@ -374,13 +374,13 @@ function openRoom(id){
     } else if (v === "away") {
       peerSeen = true; wasAway = true; $("peer-status").className = "pstat away"; $("peer-status").textContent = "🌙 暫時離開畫面";
       awayTimer = setTimeout(() => sys(callName(peer) + " 已經離開畫面 2 分鐘了，可能在忙。想找別人聊可以按「換人」。"), 120000);
-    } else if (peerSeen) { ended(); }
-  });
+    } else if (v === "left" || peerSeen) { ended(); }
+  }, () => ended());   // 聊天室被刪掉（對方離開）時會讀不到 → 當作對方離開
   offs.push(() => room.child("state").off("value", st), () => clearTimeout(awayTimer), () => myState.onDisconnect().cancel());
   // 已讀：對方看過哪一則
   const rd = room.child("read").on("value", s => { const r = s.val() || {}; peerRead = Object.keys(r).filter(k => k !== uid).map(k => r[k])[0] || ""; updateSeen(); });
   offs.push(() => room.child("typing").off("value", typ), () => room.child("read").off("value", rd), () => myTyping.onDisconnect().cancel());
-  const gone = room.child("members").on("value", s => { if (!s.exists() && roomId === id) ended(); });
+  const gone = room.child("members").on("value", s => { if (!s.exists() && roomId === id) ended(); }, () => { if (roomId === id) ended(); });
   offs.push(() => msgs.off("child_added", add), () => room.child("members").off("value", gone), () => room.onDisconnect().cancel());
   setTimeout(() => $("text").focus(), 100);
 }
@@ -436,7 +436,11 @@ function ended(){
 function cleanup(){ offs.forEach(f => { try { f(); } catch(e){} }); offs = []; }
 async function leave(){
   const id = roomId; cleanup(); roomId = null;
-  if (id) { try { await db.ref("rooms/" + id).remove(); } catch(e){} }
+  if (id) {
+    // 先告訴對方「我離開了」，等一下下再刪掉聊天室，對方才收得到提示
+    try { await db.ref("rooms/" + id + "/state/" + uid).set("left"); } catch(e){}
+    setTimeout(() => db.ref("rooms/" + id).remove().catch(() => {}), 1500);
+  }
   $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人"; $("endbar").classList.add("hide"); $("composer").classList.remove("hide");
 }
 const hasBlockWord = t => window.LES.BLOCK_WORDS.some(w => t.includes(w));
