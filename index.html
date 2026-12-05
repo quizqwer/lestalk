@@ -7,6 +7,15 @@
 <meta name="description" content="給女同志、雙性戀與酷兒女生的匿名聊天室。不用註冊，填一張小卡就能開聊。">
 <meta property="og:title" content="LEStalk｜女生的匿名聊天室">
 <meta property="og:description" content="不用註冊，填一張小卡就能開聊。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://quizqwer.github.io/lestalk/">
+<meta property="og:image" content="https://quizqwer.github.io/lestalk/assets/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f5f3ee">
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <script>
 /* ===== 設定區：照教學建立 Firebase 專案後，把設定貼進來 ===== */
 window.FIREBASE_CONFIG = {
@@ -38,7 +47,7 @@ button{cursor:pointer;border:0;background:none}
 .wrap{max-width:560px;margin:0 auto;padding:20px 16px 40px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:22px 20px;margin-bottom:14px}
 .brand{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
-.logo{font-weight:900;font-size:22px;letter-spacing:.02em}.logo b{color:var(--accent)}
+.logo{line-height:0}.logo-svg{height:54px;width:auto;display:block}
 .online{font-size:13px;color:var(--soft);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
 .online i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3fae6b;margin-right:6px}
 h1{font-size:clamp(28px,7vw,36px);line-height:1.2;margin:4px 0 10px}
@@ -72,6 +81,7 @@ textarea{resize:none}
 .chat-top{background:var(--surface);border-bottom:1px solid var(--line);padding:10px 14px}
 .chat-top .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
 .peer-name{font-weight:900}
+.pstat{font-size:12px;font-weight:700;color:#3fae6b;margin-left:4px}.pstat.away{color:var(--gold)}.pstat.gone{color:var(--warn)}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .tag{font-size:12.5px;padding:2px 10px;border-radius:999px;background:var(--surface2);font-weight:700;color:var(--soft)}
 .tag.id{background:var(--pale);color:var(--accent)}
@@ -86,9 +96,21 @@ textarea{resize:none}
 .m.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:6px}
 .m.them{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:6px}
 .flag{align-self:flex-start;font-size:12px;color:var(--warn);margin-top:-4px}
+.seen{align-self:flex-end;font-size:11.5px;color:var(--soft);margin-top:-4px}
+.typing{font-size:12.5px;color:var(--soft);padding:0 16px 6px;min-height:20px}
+.typing i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--soft);margin-left:3px;animation:b 1.2s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
 .composer{display:flex;gap:8px;padding:10px 12px;background:var(--surface);border-top:1px solid var(--line)}
 .composer textarea{min-height:44px;max-height:120px;border-radius:22px;padding:10px 16px}
 .send{flex:none;width:52px;border-radius:50%;background:var(--accent);color:#fff;font-weight:900}
+.qbtn{flex:none;width:46px;height:46px;align-self:flex-end;border-radius:50%;background:var(--pale);font-size:22px;line-height:1}
+.qbtn.pulse{animation:qp 1.6s ease-in-out 3}
+@keyframes qp{50%{transform:scale(1.15);box-shadow:0 0 0 6px rgba(60,110,99,.15)}}
+.fb-mini{margin-top:6px;font-size:12px;color:var(--soft);background:none;padding:0;text-decoration:underline}
+.qcard{align-self:center;width:min(92%,420px);background:var(--surface);border:1.5px dashed var(--accent);border-radius:18px;padding:12px 16px;text-align:center}
+.qcard small{display:block;font-size:12px;color:var(--soft);font-weight:700}
+.qcard b{display:block;font-size:16.5px;margin:6px 0;line-height:1.45}
+.qcard span{font-size:12.5px;color:var(--soft)}
+.fb-link{display:block;margin:18px auto 0;font-size:13.5px;color:var(--soft);text-decoration:underline;background:none}
 /* 對話框 */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:9;padding:16px}
 .sheet{background:var(--surface);border-radius:24px;padding:20px;width:100%;max-width:520px}
@@ -99,7 +121,7 @@ textarea{resize:none}
 
 <!-- 1. 入口：滿 18 歲＋規則＋防詐 -->
 <main id="s-gate" class="wrap">
-  <div class="brand"><div class="logo">LES<b>talk</b></div><div class="online" id="online1"><i></i>連線中…</div></div>
+  <div class="brand"><div class="logo"><svg class="logo-svg" viewBox="28 12 493 256" role="img" aria-label="LEStalk"><g fill="none" stroke-width="11.6"><path d="M48,128 A104,104 0 0 1 256,128" stroke="#e8504a"/><path d="M59,128 A93,93 0 0 1 245,128" stroke="#f39a3c"/><path d="M70,128 A82,82 0 0 1 234,128" stroke="#f4cf47"/><path d="M81,128 A71,71 0 0 1 223,128" stroke="#5bb36a"/><path d="M92,128 A60,60 0 0 1 212,128" stroke="#4a90d9"/><path d="M103,128 A49,49 0 0 1 201,128" stroke="#8a5cc7"/></g><text x="40" y="225" font-family="'Arial Rounded MT Bold','Avenir Next','Helvetica Neue',Arial,sans-serif" font-weight="900" font-size="128" letter-spacing="-2" fill="#211f1c">LES<tspan fill="#3c6e63">talk</tspan></text></svg></div><div class="online" id="online1"><i></i>連線中…</div></div>
   <div class="card">
     <p class="muted" style="margin:0">女同人格 × 測驗小站</p>
     <h1>女生的匿名聊天室</h1>
@@ -123,16 +145,17 @@ textarea{resize:none}
   </div>
   <label class="check"><input type="checkbox" id="ok18"> <span>我已滿 18 歲，也同意遵守聊天守則</span></label>
   <button class="btn" id="go1" disabled>開始</button>
+  <button type="button" class="fb-link" data-fb="1">🛠 網站怪怪的？回報給作者</button>
 </main>
 
 <!-- 2. 填小卡 -->
 <main id="s-profile" class="wrap hide">
-  <div class="brand"><div class="logo">LES<b>talk</b></div><div class="online" id="online2"><i></i>…</div></div>
+  <div class="brand"><div class="logo"><svg class="logo-svg" viewBox="28 12 493 256" role="img" aria-label="LEStalk"><g fill="none" stroke-width="11.6"><path d="M48,128 A104,104 0 0 1 256,128" stroke="#e8504a"/><path d="M59,128 A93,93 0 0 1 245,128" stroke="#f39a3c"/><path d="M70,128 A82,82 0 0 1 234,128" stroke="#f4cf47"/><path d="M81,128 A71,71 0 0 1 223,128" stroke="#5bb36a"/><path d="M92,128 A60,60 0 0 1 212,128" stroke="#4a90d9"/><path d="M103,128 A49,49 0 0 1 201,128" stroke="#8a5cc7"/></g><text x="40" y="225" font-family="'Arial Rounded MT Bold','Avenir Next','Helvetica Neue',Arial,sans-serif" font-weight="900" font-size="128" letter-spacing="-2" fill="#211f1c">LES<tspan fill="#3c6e63">talk</tspan></text></svg></div><div class="online" id="online2"><i></i>…</div></div>
   <div class="card">
     <h2>妳的小卡</h2>
     <p class="muted" style="margin:0">對方看得到這張卡，不會有任何真實身分。</p>
     <label class="f" for="p-name">暱稱</label>
-    <input type="text" id="p-name" maxlength="10" placeholder="例如：小魚（不填就用隨機暱稱）">
+    <input type="text" id="p-name" maxlength="10" placeholder="例如：小魚（不填會顯示「這個人懶得取名字」）">
     <label class="f" for="p-age">年紀</label>
     <select id="p-age"><option value="">請選擇</option><option>18–20</option><option>21–24</option><option>25–29</option><option>30–34</option><option>35–39</option><option>40+</option></select>
     <label class="f" for="p-region">地區</label>
@@ -154,6 +177,7 @@ textarea{resize:none}
     <div class="hint">條件越多，等待時間可能越久。</div>
   </div>
   <button class="btn" id="go2">開始配對</button>
+  <button type="button" class="fb-link" data-fb="1">🛠 網站怪怪的？回報給作者</button>
 </main>
 
 <!-- 3. 等待配對 -->
@@ -166,6 +190,7 @@ textarea{resize:none}
     <button class="btn ghost" id="cancel" style="margin-top:14px">回去改條件</button>
   </div>
   <div class="scam"><b>⚠️ 提醒</b>：聊天中提到匯款、投資、點數、借錢的，請直接檢舉。</div>
+  <button type="button" class="fb-link" data-fb="1">🛠 網站怪怪的？回報給作者</button>
 </main>
 
 <!-- 4. 被停權 -->
@@ -174,13 +199,14 @@ textarea{resize:none}
     <h2>暫時無法進入聊天室</h2>
     <p style="margin:0">這個裝置被太多人檢舉，已經不能再使用 LEStalk。如果妳覺得是誤會，可以私訊「女同人格」Threads 帳號說明。</p>
   </div>
+  <button type="button" class="fb-link" data-fb="1">🛠 網站怪怪的？回報給作者</button>
 </main>
 
 <!-- 5. 聊天 -->
 <section id="chat" class="hide" aria-label="聊天室">
   <div class="chat-top">
     <div class="row">
-      <div><span class="peer-name" id="peer-name"></span></div>
+      <div><span class="peer-name" id="peer-name"></span> <span class="pstat" id="peer-status"></span></div>
       <div class="top-btns">
         <button class="sbtn r" id="b-report">檢舉</button>
         <button class="sbtn" id="b-next">換人</button>
@@ -189,10 +215,13 @@ textarea{resize:none}
     </div>
     <div class="tags" id="peer-tags"></div>
     <div class="peer-intro" id="peer-intro"></div>
+    <button type="button" class="fb-mini" id="b-fb2">🛠 網站有問題？回報給作者</button>
   </div>
   <div class="msgs" id="msgs" aria-live="polite"></div>
+  <div class="typing" id="typing" aria-live="polite"></div>
   <form class="composer" id="composer">
-    <textarea id="text" rows="1" maxlength="300" placeholder="說點什麼…" aria-label="訊息"></textarea>
+    <button type="button" class="qbtn" id="b-q" aria-label="抽一個破冰題目" title="沒話聊？抽一題">🎲</button>
+    <textarea id="text" rows="1" maxlength="300" placeholder="說點什麼…沒靈感就按 🎲" aria-label="訊息"></textarea>
     <button class="send" id="send" aria-label="送出">↑</button>
   </form>
 </section>
@@ -206,7 +235,9 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp
 const IDS = ["女同志","雙性戀","泛性戀","酷兒","還在探索","T","P","H（不分）","不想說"];
 const TYPES = ["T","P","H（不分）"];
 const AGES = ["18–20","21–24","25–29","30–34","35–39","40+"];
-const NAMES = ["小魚","海獺","橘貓","雲朵","月亮","松鼠","企鵝","柚子","草莓","兔兔","鯨魚","星星"];
+const QS = ["今天過得怎麼樣？用一個 emoji 形容", "最近讓妳笑出來的一件小事是什麼？", "最近在追什麼劇、綜藝或 YouTuber？", "妳是早起派還是夜貓子？", "假日最理想的一天會怎麼過？", "最近單曲循環的歌是哪首？", "如果明天放假一週，妳會去哪裡？", "手搖飲固定點什麼？甜度冰塊呢？", "最近吃到最好吃的東西是什麼？", "貓派還是狗派？還是都要？", "妳有什麼奇怪的小習慣嗎？", "最常用的貼圖或 emoji 是哪個？", "最想學但還沒開始學的東西是什麼？", "最近買過最值得的東西是什麼？", "下雨天妳最喜歡做什麼？", "妳的手機桌布現在是什麼？", "有沒有一部看了好幾次的電影？", "第一次發現自己喜歡女生是什麼時候？（不想說可以跳過）", "妳覺得自己是 T、P、H 還是不想分？為什麼？", "有沒有很喜歡的女同或 GL 作品？", "出櫃對妳來說是什麼感覺？（不想說可以跳過）", "身邊有沒有很支持妳的朋友？", "心目中理想的約會是什麼樣子？", "被喜歡的人做什麼事，最容易心動？", "妳覺得自己談戀愛時是什麼類型？", "曖昧期妳是主動派還是等待派？", "最受不了另一半的什麼行為？", "收過最難忘的禮物是什麼？", "吵架的時候，妳需要冷靜還是馬上講開？", "妳的愛之語是什麼？陪伴、禮物、稱讚、肢體還是幫忙做事？", "如果可以擁有一個超能力，妳想要什麼？", "如果中了一千萬，第一件事會做什麼？", "如果可以跟任何人吃一頓飯，妳選誰？", "如果妳是一種動物，會是什麼？", "如果只能吃一種食物一輩子，妳選什麼？", "喪屍末日來了，妳覺得自己能活幾天？", "如果可以回到過去，想跟幾歲的自己說什麼？", "妳覺得自己最可愛的地方是什麼？", "最近有沒有什麼事讓妳很有成就感？", "心情不好的時候，妳會怎麼讓自己好一點？", "最近有什麼煩惱想找人聊聊嗎？", "妳覺得幾歲的自己最快樂？", "朋友都怎麼形容妳？", "妳最近在期待什麼事？", "最喜歡自己住的城市哪一點？", "有沒有一直很想去的國家？", "妳的 MBTI 是什麼？覺得準嗎？", "是星座派嗎？妳是什麼星座？", "選一個：海邊還是山上？", "選一個：在家耍廢還是出門走走？", "選一個：鹹食還是甜點？", "選一個：先吃好吃的還是留到最後？", "選一個：傳訊息還是講電話？", "選一個：熱鬧派對還是小聚會？", "選一個：計畫好的旅行還是說走就走？", "妳的網路暱稱有什麼由來嗎？", "說一個妳最近學到的冷知識", "妳最推薦的一家店是哪間？", "今天聊完之後妳要去做什麼？", "用三個詞介紹妳自己"];
+const LAZY = "這個人懶得取名字";
+const callName = p => !p || !p.name || p.name === LAZY ? "對方" : p.name;
 const store = { get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
 
 $("p-ids").innerHTML = IDS.map(t => "<label class='chip'><input type='checkbox' value='" + t + "'><span>" + t + "</span></label>").join("");
@@ -228,17 +259,18 @@ if (saved) {
 // ---------- Firebase ----------
 let db = null, TS = null;
 let uid = null, me = null, want = null, roomId = null, peer = null, peerUid = null, offs = [];
+let lastIncoming = "", peerRead = "", typingTimer = null;
 const blocked = new Set(store.get("les_blocked", []));
 const recent = []; // 最近聊過的人，換人時先跳過
 function initFirebase(){
   if (!window.FIREBASE_CONFIG.apiKey || !window.FIREBASE_CONFIG.databaseURL) {
-    ["online1","online2"].forEach(id => $(id).textContent = "尚未設定 Firebase"); return;
+    ["online1","online2"].forEach(id => $(id).textContent = "聊天室準備中"); return;
   }
   try {
     firebase.initializeApp(window.FIREBASE_CONFIG);
     db = firebase.database(); TS = firebase.database.ServerValue.TIMESTAMP;
-  } catch(e) { $("online1").textContent = "設定有誤，請檢查 Firebase 設定"; return; }
-  firebase.auth().signInAnonymously().catch(e => { $("online1").textContent = "連線失敗，請重新整理"; });
+  } catch(e) { $("online1").textContent = "聊天室暫時連不上"; return; }
+  firebase.auth().signInAnonymously().catch(e => { $("online1").textContent = "連不上，請重新整理"; });
   firebase.auth().onAuthStateChanged(async u => {
     if (!u) return;
     uid = u.uid;
@@ -256,7 +288,7 @@ async function isBanned(){
 $("ok18").addEventListener("change", e => $("go1").disabled = !e.target.checked);
 $("go1").addEventListener("click", () => show("s-profile"));
 $("go2").addEventListener("click", () => {
-  const p = { name: $("p-name").value.trim() || NAMES[Math.floor(Math.random() * NAMES.length)], age: $("p-age").value, region: $("p-region").value, ids: checked("p-ids"), intro: $("p-intro").value.trim() };
+  const p = { name: $("p-name").value.trim() || LAZY, age: $("p-age").value, region: $("p-region").value, ids: checked("p-ids"), intro: $("p-intro").value.trim() };
   if (!p.age) return alertBox("請選擇年紀");
   if (!p.region) return alertBox("請選擇地區");
   if (hasBlockWord(p.name + p.intro) || window.LES.SCAM_WORDS.test(p.intro)) return alertBox("暱稱或自介裡有不能使用的字，也不要放聯絡方式喔");
@@ -270,7 +302,7 @@ const fits = (a, aw, b) => (!(aw.ages || []).length || aw.ages.includes(b.age)) 
   (!(aw.types || []).length || (b.ids || []).some(x => aw.types.includes(x))) &&
   (!aw.near || a.region === b.region);
 async function findMatch(){
-  if (!db || !uid) return alertBox("還在連線，請稍等一下（如果一直這樣，代表 Firebase 還沒設定好）");
+  if (!db || !uid) return alertBox2("聊天室還在連線中", "等幾秒再按一次喔～如果一直進不去，請重新整理頁面，或換個網路（Wi-Fi／行動網路）試試看。");
   if (await isBanned()) return show("s-banned");
   show("s-wait"); $("wait-t").textContent = "正在幫妳找聊天對象";
   $("wait-long").classList.add("hide"); clearTimeout(window._lt); window._lt = setTimeout(() => $("wait-long").classList.remove("hide"), 30000);
@@ -312,31 +344,88 @@ function openRoom(id){
     const r = s.val(); if (!r) return ended();
     peerUid = Object.keys(r.members).find(k => k !== uid); peer = r.profiles[peerUid] || {};
     recent.push(peerUid); if (recent.length > 5) recent.shift();
-    $("peer-name").textContent = peer.name || "匿名";
+    $("peer-name").textContent = peer.name || LAZY;
     $("peer-tags").innerHTML = [peer.age, peer.region].filter(Boolean).map(t => "<span class='tag'>" + esc(t) + "</span>").join("") + (peer.ids || []).map(t => "<span class='tag id'>" + esc(t) + "</span>").join("");
     $("peer-intro").textContent = peer.intro || "";
-    sys("配對成功，跟 " + (peer.name || "對方") + " 打聲招呼吧 👋");
+    sys("配對成功，跟 " + callName(peer) + " 打聲招呼吧 👋");
     sys("⚠️ 不要匯款、不要給帳戶或證件、不要點陌生連結。有人提投資、借錢、點數，請直接檢舉。", true);
+    sys("沒話聊的時候，按輸入框左邊的 🎲 抽一個破冰題目，兩個人一起回答 💬"); $("b-q").classList.add("pulse"); setTimeout(() => $("b-q").classList.remove("pulse"), 5200);
   });
   const msgs = room.child("messages");
-  const add = msgs.on("child_added", s => { const v = s.val(); if (v) bubble(v); });
+  lastIncoming = ""; peerRead = ""; $("typing").innerHTML = "";
+  const add = msgs.on("child_added", s => { const v = s.val(); if (v) { bubble(v, s.key); if (v.u !== uid) { lastIncoming = s.key; markRead(); } } });
+  // 輸入中：對方在打字時顯示「正在輸入…」
+  const myTyping = room.child("typing/" + uid); myTyping.onDisconnect().remove();
+  const typ = room.child("typing").on("value", s => {
+    const t = s.val() || {}; const on = Object.keys(t).some(k => k !== uid && t[k]);
+    $("typing").innerHTML = on ? esc(callName(peer)) + " 正在輸入<i></i><i></i><i></i>" : "";
+  });
+  // 對方狀態：在聊天室／切到別的 App／離開
+  const myState = room.child("state/" + uid); myState.onDisconnect().remove(); myState.set(document.visibilityState === "visible" ? "here" : "away");
+  let peerSeen = false, awayTimer = null, wasAway = false;
+  const st = room.child("state").on("value", s => {
+    const all = s.val() || {}; const v = Object.keys(all).filter(k => k !== uid).map(k => all[k])[0];
+    clearTimeout(awayTimer);
+    if (v === "here") {
+      peerSeen = true; $("peer-status").className = "pstat"; $("peer-status").textContent = "● 在線";
+      if (wasAway) sys(callName(peer) + " 回來了"); wasAway = false;
+    } else if (v === "away") {
+      peerSeen = true; wasAway = true; $("peer-status").className = "pstat away"; $("peer-status").textContent = "🌙 暫時離開畫面";
+      awayTimer = setTimeout(() => sys(callName(peer) + " 已經離開畫面 2 分鐘了，可能在忙。想找別人聊可以按「換人」。"), 120000);
+    } else if (peerSeen) { ended(); }
+  });
+  offs.push(() => room.child("state").off("value", st), () => clearTimeout(awayTimer), () => myState.onDisconnect().cancel());
+  // 已讀：對方看過哪一則
+  const rd = room.child("read").on("value", s => { const r = s.val() || {}; peerRead = Object.keys(r).filter(k => k !== uid).map(k => r[k])[0] || ""; updateSeen(); });
+  offs.push(() => room.child("typing").off("value", typ), () => room.child("read").off("value", rd), () => myTyping.onDisconnect().cancel());
   const gone = room.child("members").on("value", s => { if (!s.exists() && roomId === id) ended(); });
   offs.push(() => msgs.off("child_added", add), () => room.child("members").off("value", gone), () => room.onDisconnect().cancel());
   setTimeout(() => $("text").focus(), 100);
 }
-function bubble(v){
+function bubble(v, key){
+  if (v.q) {
+    const c = document.createElement("div"); c.className = "qcard";
+    c.innerHTML = "<small>🎲 " + esc(v.u === uid ? "妳" : callName(peer)) + " 抽了一題</small><b>" + esc(v.t) + "</b><span>兩個人都回答看看～</span>";
+    $("msgs").appendChild(c); $("msgs").scrollTop = $("msgs").scrollHeight; return;
+  }
   const el = document.createElement("div");
-  el.className = "m " + (v.u === uid ? "me" : "them"); el.textContent = v.t; $("msgs").appendChild(el);
+  el.className = "m " + (v.u === uid ? "me" : "them"); el.textContent = v.t; el.dataset.k = key || ""; $("msgs").appendChild(el);
+  if (v.u === uid) updateSeen();
   if (v.u !== uid && window.LES.SCAM_WORDS.test(v.t)) {
     const f = document.createElement("div"); f.className = "flag"; f.textContent = "⚠️ 對方提到聯絡方式、連結或金錢，請小心詐騙"; $("msgs").appendChild(f);
   }
   $("msgs").scrollTop = $("msgs").scrollHeight;
 }
+// 我最後一則訊息下面顯示「已送出」或「已讀」
+function updateSeen(){
+  document.querySelectorAll("#msgs .seen").forEach(e => e.remove());
+  const mine = [...document.querySelectorAll("#msgs .m.me")]; const last = mine[mine.length - 1];
+  if (!last || !roomId) return;
+  const tag = document.createElement("div"); tag.className = "seen";
+  tag.textContent = peerRead && peerRead >= last.dataset.k ? "已讀" : "已送出";
+  last.after(tag);
+}
+// 畫面在前景、有新訊息時，告訴對方「已讀」
+function markRead(){
+  if (!roomId || !lastIncoming || document.visibilityState !== "visible") return;
+  db.ref("rooms/" + roomId + "/read/" + uid).set(lastIncoming).catch(() => {});
+}
+document.addEventListener("visibilitychange", () => {
+  markRead();
+  if (roomId) db.ref("rooms/" + roomId + "/state/" + uid).set(document.visibilityState === "visible" ? "here" : "away").catch(() => {});
+});
+function setTyping(on){
+  if (!roomId) return;
+  const r = db.ref("rooms/" + roomId + "/typing/" + uid);
+  (on ? r.set(true) : r.remove()).catch(() => {});
+}
 function sys(t, warn){ const el = document.createElement("div"); el.className = "sys" + (warn ? " w" : ""); el.textContent = t; $("msgs").appendChild(el); $("msgs").scrollTop = $("msgs").scrollHeight; }
 function ended(){
   if (!roomId) return;
   cleanup(); roomId = null;
-  sys("對方已經離開了，對話已刪除。");
+  $("typing").innerHTML = "";
+  $("peer-status").className = "pstat gone"; $("peer-status").textContent = "已離開";
+  sys("👋 " + callName(peer) + " 已經離開聊天室了，對話已刪除。按右上角「找下一位」繼續聊。", true);
   $("text").disabled = true; $("send").disabled = true;
   $("b-next").textContent = "找下一位";
 }
@@ -356,14 +445,20 @@ $("composer").addEventListener("submit", e => {
   lastSend = Date.now();
   db.ref("rooms/" + roomId + "/messages").push({ u: uid, t: t.slice(0, window.LES.MAX_LEN), ts: TS });
   $("text").value = ""; $("text").style.height = "";
+  clearTimeout(typingTimer); typingOn = false; setTyping(false);
 });
 $("text").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("composer").requestSubmit(); } });
-$("text").addEventListener("input", e => { e.target.style.height = "auto"; e.target.style.height = Math.min(120, e.target.scrollHeight) + "px"; });
+let typingOn = false;
+$("text").addEventListener("input", e => {
+  e.target.style.height = "auto"; e.target.style.height = Math.min(120, e.target.scrollHeight) + "px";
+  if (!typingOn && e.target.value.trim()) { typingOn = true; setTyping(true); }
+  clearTimeout(typingTimer); typingTimer = setTimeout(() => { typingOn = false; setTyping(false); }, 3000);
+});
 $("b-next").addEventListener("click", async () => { await leave(); findMatch(); });
 $("b-leave").addEventListener("click", () => confirmBox("確定要離開嗎？", "離開後這段對話會被刪除。", "離開", async () => { await leave(); show("s-profile"); }));
 $("b-report").addEventListener("click", () => {
   if (!peerUid) return;
-  sheet("<h2>檢舉 " + esc(peer.name || "對方") + "</h2><p class='muted' style='margin:0'>檢舉後會自動離開、之後不會再配到她。被 5 個不同的人檢舉，對方就不能再進來。</p>" +
+  sheet("<h2>檢舉 " + esc(callName(peer)) + "</h2><p class='muted' style='margin:0'>檢舉後會自動離開、之後不會再配到她。被 5 個不同的人檢舉，對方就不能再進來。</p>" +
     ["騷擾或色情","詐騙、推銷、要錢","冒充身分（例如不是女生）","未成年","其他"].map(t => "<button class='btn ghost' data-r='" + t + "'>" + t + "</button>").join("") +
     "<button class='btn' data-x='1' style='background:none;color:var(--soft)'>取消</button>");
   $("sheet").onclick = async e => {
@@ -377,10 +472,47 @@ $("b-report").addEventListener("click", () => {
   };
 });
 
+// ---------- 抽題目 ----------
+let usedQ = [], lastQ = 0;
+$("b-q").addEventListener("click", () => {
+  if (!roomId) return;
+  if (Date.now() - lastQ < 3000) return sys("慢慢來～先回答這一題吧 😊");
+  lastQ = Date.now();
+  let pool = QS.map((q, i) => i).filter(i => !usedQ.includes(i));
+  if (!pool.length) { usedQ = []; pool = QS.map((q, i) => i); }
+  const i = pool[Math.floor(Math.random() * pool.length)]; usedQ.push(i);
+  db.ref("rooms/" + roomId + "/messages").push({ u: uid, t: QS[i], q: true, ts: TS });
+  db.ref("stats/q").push({ i: i, ts: TS }).catch(() => {});   // 只記「第幾題被抽」，看大家有沒有在用
+});
+
+// ---------- 回報問題給作者 ----------
+function openFeedback(){
+  const cats = ["連不上／一直轉圈","配對不到人","訊息送不出去","畫面跑版","功能建議","其他"];
+  sheet("<h2>回報問題給作者</h2><p class='muted' style='margin:0 0 6px'>遇到怪怪的地方，或有想要的功能，都可以跟我說 🙏 不會傳出妳的聊天內容。</p>" +
+    "<div class='chips' id='fb-cat'>" + cats.map((t, n) => "<label class='chip'><input type='radio' name='fbc' value='" + t + "'" + (n ? "" : " checked") + "><span>" + t + "</span></label>").join("") + "</div>" +
+    "<label class='f' for='fb-t'>發生什麼事？</label><textarea id='fb-t' rows='4' maxlength='500' placeholder='例如：按了開始配對，等了 5 分鐘都沒有人'></textarea>" +
+    "<label class='f' for='fb-c'>想收到回覆的話，留個 Threads／IG 帳號（選填）</label><input type='text' id='fb-c' maxlength='60' placeholder='@帳號'>" +
+    "<button class='btn' data-send='1'>送出</button><button class='btn' data-x='1' style='background:none;color:var(--soft)'>取消</button>");
+  $("sheet").onclick = async e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (!b.dataset.send) return closeSheet();
+    const t = $("fb-t").value.trim(); const c = (document.querySelector("#fb-cat input:checked") || {}).value || "其他";
+    if (!t) return $("fb-t").focus();
+    if (Date.now() - store.get("les_fb_ts", 0) < 60000) { closeSheet(); return alertBox2("剛剛已經收到囉", "一分鐘後才能再回報一次，謝謝妳 🤍"); }
+    if (!db || !uid) { closeSheet(); return alertBox2("現在連不上網站", "請重新整理之後再回報一次。如果一直連不上，也可以私訊「女同人格」Threads 帳號。"); }
+    const info = { c: c, t: t.slice(0, 500), contact: $("fb-c").value.trim().slice(0, 60), page: roomId ? "聊天中" : (document.querySelector("main:not(.hide)") || {}).id || "", ua: navigator.userAgent.slice(0, 200), w: innerWidth + "x" + innerHeight, ts: TS };
+    try { await db.ref("feedback").push(info); store.set("les_fb_ts", Date.now()); closeSheet(); alertBox2("收到了，謝謝妳！", "我會盡快看，一起把 LEStalk 變得更好 🌈"); }
+    catch(err) { closeSheet(); alertBox2("沒有送出成功", "請稍後再試，或私訊「女同人格」Threads 帳號。"); }
+  };
+}
+document.querySelectorAll("[data-fb]").forEach(b => b.addEventListener("click", openFeedback));
+$("b-fb2").addEventListener("click", openFeedback);
+
 // ---------- 小對話框 ----------
 function sheet(html){ $("sheet").innerHTML = html; $("modal").classList.remove("hide"); }
 function closeSheet(){ $("modal").classList.add("hide"); $("sheet").onclick = null; }
 $("modal").addEventListener("click", e => { if (e.target.id === "modal") closeSheet(); });
+function alertBox2(t,d){ sheet("<h2>" + esc(t) + "</h2><p class='muted' style='margin:0 0 14px'>" + esc(d) + "</p><button class='btn' data-x='1'>好</button>"); $("sheet").onclick = e => { if (e.target.closest("button")) closeSheet(); }; }
 function alertBox(t){ sheet("<h2>" + esc(t) + "</h2><button class='btn' data-x='1'>好</button>"); $("sheet").onclick = e => { if (e.target.closest("button")) closeSheet(); }; }
 function confirmBox(t, d, ok, fn){ sheet("<h2>" + esc(t) + "</h2><p class='muted'>" + esc(d) + "</p><button class='btn warn' data-ok='1'>" + esc(ok) + "</button><button class='btn ghost' data-x='1'>取消</button>"); $("sheet").onclick = e => { const b = e.target.closest("button"); if (!b) return; closeSheet(); if (b.dataset.ok) fn(); }; }
 initFirebase();
