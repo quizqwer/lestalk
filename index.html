@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LEStalk｜女生的匿名聊天室</title>
+<meta name="description" content="給女同志、雙性戀與酷兒女生的匿名聊天室。不用註冊，填一張小卡就能開聊。">
+<meta property="og:title" content="LEStalk｜女生的匿名聊天室">
+<meta property="og:description" content="不用註冊，填一張小卡就能開聊。">
+<script>
+/* ===== 設定區：照教學建立 Firebase 專案後，把設定貼進來 ===== */
+window.FIREBASE_CONFIG = {
+  apiKey: "",
+  authDomain: "",
+  databaseURL: "",
+  projectId: "",
+  appId: ""
+};
+window.LES = {
+  BAN_REPORTS: 5,          // 被幾個不同的人檢舉就不能再進來
+  MAX_LEN: 300,            // 一則訊息最多幾個字
+  BLOCK_WORDS: ["約炮","炮友","一夜情","援交","性愛","裸照","做愛","約砲","砲友","喝茶","包養"], // 這些字不能送出
+  SCAM_WORDS: /(line|賴|加我|加ig|ig[:：]|匯款|轉帳|帳戶|投資|借錢|點數|儲值|代購|兼職|博弈|虛擬幣|usdt|http|www\.|\.com|\.tw)/i
+};
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+:root{--bg:#f5f3ee;--surface:#fff;--surface2:#eae6dd;--ink:#211f1c;--soft:#6b665d;--line:rgba(33,31,28,.12);--accent:#3c6e63;--gold:#a98f4b;--warn:#b5523b;--pale:#e6efec}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "GenSenRounded TC","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hide{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:22px 20px;margin-bottom:14px}
+.brand{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.logo{font-weight:900;font-size:22px;letter-spacing:.02em}.logo b{color:var(--accent)}
+.online{font-size:13px;color:var(--soft);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+.online i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3fae6b;margin-right:6px}
+h1{font-size:clamp(28px,7vw,36px);line-height:1.2;margin:4px 0 10px}
+h2{font-size:19px;margin:0 0 10px}
+.muted{color:var(--soft);font-size:14px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:999px;background:var(--accent);color:#fff;font-weight:900;font-size:17px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:var(--surface2);color:var(--ink)}
+.btn.warn{background:var(--warn)}
+.rules{margin:0;padding-left:20px;font-size:15px}.rules li{margin:4px 0}
+.scam{background:#fbefe9;border:1px solid #efcdbf;border-radius:18px;padding:14px 16px;font-size:14.5px}
+.scam b{color:var(--warn)}
+.check{display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:15px}
+.check input{width:22px;height:22px;accent-color:var(--accent);flex:none;margin-top:2px}
+label.f{display:block;font-weight:700;font-size:14.5px;margin:14px 0 6px}
+select,input[type=text],textarea{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;background:var(--surface);font-size:16px}
+textarea{resize:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative}.chip input{position:absolute;opacity:0}
+.chip span{display:inline-block;padding:7px 14px;border-radius:999px;background:var(--surface2);font-size:14px;font-weight:700;color:var(--soft)}
+.chip input:checked+span{background:var(--accent);color:#fff}
+.chip input:focus-visible+span{outline:3px solid var(--accent)}
+.hint{font-size:12.5px;color:var(--soft);margin-top:4px}
+/* 等待 */
+.wait{text-align:center;padding:40px 20px}
+.dots{display:inline-flex;gap:8px;margin:18px 0}.dots i{width:12px;height:12px;border-radius:50%;background:var(--accent);animation:b 1.2s infinite}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes b{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* 聊天 */
+#chat{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.chat-top{background:var(--surface);border-bottom:1px solid var(--line);padding:10px 14px}
+.chat-top .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.peer-name{font-weight:900}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:12.5px;padding:2px 10px;border-radius:999px;background:var(--surface2);font-weight:700;color:var(--soft)}
+.tag.id{background:var(--pale);color:var(--accent)}
+.peer-intro{font-size:13.5px;color:var(--soft);margin-top:4px}
+.top-btns{display:flex;gap:6px;flex:none}
+.sbtn{font-size:13px;font-weight:700;padding:7px 12px;border-radius:999px;background:var(--surface2)}
+.sbtn.r{background:#fbefe9;color:var(--warn)}
+.msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.sys{align-self:center;font-size:12.5px;color:var(--soft);background:var(--surface2);border-radius:999px;padding:4px 12px;text-align:center;max-width:92%}
+.sys.w{background:#fbefe9;color:var(--warn);border-radius:14px}
+.m{max-width:78%;padding:9px 13px;border-radius:18px;font-size:15.5px;word-break:break-word;white-space:pre-wrap}
+.m.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:6px}
+.m.them{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:6px}
+.flag{align-self:flex-start;font-size:12px;color:var(--warn);margin-top:-4px}
+.composer{display:flex;gap:8px;padding:10px 12px;background:var(--surface);border-top:1px solid var(--line)}
+.composer textarea{min-height:44px;max-height:120px;border-radius:22px;padding:10px 16px}
+.send{flex:none;width:52px;border-radius:50%;background:var(--accent);color:#fff;font-weight:900}
+/* 對話框 */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:9;padding:16px}
+.sheet{background:var(--surface);border-radius:24px;padding:20px;width:100%;max-width:520px}
+.sheet .btn{margin-top:10px}
+</style>
+</head>
+<body>
+
+<!-- 1. 入口：滿 18 歲＋規則＋防詐 -->
+<main id="s-gate" class="wrap">
+  <div class="brand"><div class="logo">LES<b>talk</b></div><div class="online" id="online1"><i></i>連線中…</div></div>
+  <div class="card">
+    <p class="muted" style="margin:0">女同人格 × 測驗小站</p>
+    <h1>女生的匿名聊天室</h1>
+    <p style="margin:0">給女同志、雙性戀、酷兒和還在探索的女生。不用註冊，填一張小卡就能開聊，聊完訊息就消失。</p>
+  </div>
+  <div class="card">
+    <h2>聊天守則</h2>
+    <ol class="rules">
+      <li>僅限滿 18 歲。</li>
+      <li>尊重每一個人，不騷擾、不歧視、不傳色情內容。</li>
+      <li>不能傳圖片；有些字詞會被擋下。</li>
+      <li>遇到不舒服的人，按「檢舉」：被 5 個不同的人檢舉，就不能再進來。</li>
+      <li>聊天結束後訊息會刪除，我們不保存對話。</li>
+    </ol>
+  </div>
+  <div class="scam">
+    <b>⚠️ 小心詐騙</b><br>
+    不要匯款、不要給身分證或銀行帳戶、不要點陌生連結。<br>
+    說要<b>投資、借錢、買點數、代購、高薪兼職</b>的，幾乎都是詐騙。<br>
+    剛認識就急著要妳加 LINE、IG 的，也要多留意。
+  </div>
+  <label class="check"><input type="checkbox" id="ok18"> <span>我已滿 18 歲，也同意遵守聊天守則</span></label>
+  <button class="btn" id="go1" disabled>開始</button>
+</main>
+
+<!-- 2. 填小卡 -->
+<main id="s-profile" class="wrap hide">
+  <div class="brand"><div class="logo">LES<b>talk</b></div><div class="online" id="online2"><i></i>…</div></div>
+  <div class="card">
+    <h2>妳的小卡</h2>
+    <p class="muted" style="margin:0">對方看得到這張卡，不會有任何真實身分。</p>
+    <label class="f" for="p-name">暱稱</label>
+    <input type="text" id="p-name" maxlength="10" placeholder="例如：小魚（不填就用隨機暱稱）">
+    <label class="f" for="p-age">年紀</label>
+    <select id="p-age"><option value="">請選擇</option><option>18–20</option><option>21–24</option><option>25–29</option><option>30–34</option><option>35–39</option><option>40+</option></select>
+    <label class="f" for="p-region">地區</label>
+    <select id="p-region"><option value="">請選擇</option><option>北部</option><option>中部</option><option>南部</option><option>東部</option><option>離島</option><option>海外</option></select>
+    <div class="f" style="font-weight:700;font-size:14.5px;margin:14px 0 6px">自我認同（可複選）</div>
+    <div class="chips" id="p-ids"></div>
+    <label class="f" for="p-intro">一句話自介（選填）</label>
+    <textarea id="p-intro" rows="2" maxlength="40" placeholder="例如：最近在追劇，想找人聊天"></textarea>
+    <div class="hint">不要寫 LINE、IG、電話這類聯絡方式。</div>
+  </div>
+  <div class="card">
+    <h2>想跟誰聊</h2>
+    <div class="f" style="font-weight:700;font-size:14.5px;margin:6px 0 6px">年紀（不選就是不限）</div>
+    <div class="chips" id="w-ages"></div>
+    <label class="check"><input type="checkbox" id="w-near"> <span>只想跟同地區的人聊</span></label>
+    <div class="hint">條件越多，等待時間可能越久。</div>
+  </div>
+  <button class="btn" id="go2">開始配對</button>
+</main>
+
+<!-- 3. 等待配對 -->
+<main id="s-wait" class="wrap hide">
+  <div class="card wait">
+    <h2 id="wait-t">正在幫妳找聊天對象</h2>
+    <div class="dots"><i></i><i></i><i></i></div>
+    <p class="muted" id="wait-s">目前有 — 人在線</p>
+    <button class="btn ghost" id="cancel" style="margin-top:14px">取消</button>
+  </div>
+  <div class="scam"><b>⚠️ 提醒</b>：聊天中提到匯款、投資、點數、借錢的，請直接檢舉。</div>
+</main>
+
+<!-- 4. 被停權 -->
+<main id="s-banned" class="wrap hide">
+  <div class="card">
+    <h2>暫時無法進入聊天室</h2>
+    <p style="margin:0">這個裝置被太多人檢舉，已經不能再使用 LEStalk。如果妳覺得是誤會，可以私訊「女同人格」Threads 帳號說明。</p>
+  </div>
+</main>
+
+<!-- 5. 聊天 -->
+<section id="chat" class="hide" aria-label="聊天室">
+  <div class="chat-top">
+    <div class="row">
+      <div><span class="peer-name" id="peer-name"></span></div>
+      <div class="top-btns">
+        <button class="sbtn r" id="b-report">檢舉</button>
+        <button class="sbtn" id="b-next">換人</button>
+        <button class="sbtn" id="b-leave">離開</button>
+      </div>
+    </div>
+    <div class="tags" id="peer-tags"></div>
+    <div class="peer-intro" id="peer-intro"></div>
+  </div>
+  <div class="msgs" id="msgs" aria-live="polite"></div>
+  <form class="composer" id="composer">
+    <textarea id="text" rows="1" maxlength="300" placeholder="說點什麼…" aria-label="訊息"></textarea>
+    <button class="send" id="send" aria-label="送出">↑</button>
+  </form>
+</section>
+
+<div class="modal hide" id="modal"><div class="sheet" id="sheet"></div></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const IDS = ["女同志","雙性戀","泛性戀","酷兒","還在探索","T","P","不分","不想說"];
+const AGES = ["18–20","21–24","25–29","30–34","35–39","40+"];
+const NAMES = ["小魚","海獺","橘貓","雲朵","月亮","松鼠","企鵝","柚子","草莓","兔兔","鯨魚","星星"];
+const store = { get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
+
+$("p-ids").innerHTML = IDS.map(t => "<label class='chip'><input type='checkbox' value='" + t + "'><span>" + t + "</span></label>").join("");
+$("w-ages").innerHTML = AGES.map(t => "<label class='chip'><input type='checkbox' value='" + t + "'><span>" + t + "</span></label>").join("");
+const checked = id => [...document.querySelectorAll("#" + id + " input:checked")].map(i => i.value);
+const show = id => ["s-gate","s-profile","s-wait","s-banned","chat"].forEach(s => $(s).classList.toggle("hide", s !== id));
+
+// 帶回上次填的小卡（只存在這支手機）
+const saved = store.get("les_profile", null);
+if (saved) {
+  $("p-name").value = saved.p.name || ""; $("p-age").value = saved.p.age || ""; $("p-region").value = saved.p.region || ""; $("p-intro").value = saved.p.intro || "";
+  document.querySelectorAll("#p-ids input").forEach(i => i.checked = (saved.p.ids || []).includes(i.value));
+  document.querySelectorAll("#w-ages input").forEach(i => i.checked = (saved.w.ages || []).includes(i.value));
+  $("w-near").checked = !!saved.w.near;
+}
+
+// ---------- Firebase ----------
+let db = null, TS = null;
+let uid = null, me = null, want = null, roomId = null, peer = null, peerUid = null, offs = [];
+const blocked = new Set(store.get("les_blocked", []));
+const recent = []; // 最近聊過的人，換人時先跳過
+function initFirebase(){
+  if (!window.FIREBASE_CONFIG.apiKey || !window.FIREBASE_CONFIG.databaseURL) {
+    ["online1","online2"].forEach(id => $(id).textContent = "尚未設定 Firebase"); return;
+  }
+  try {
+    firebase.initializeApp(window.FIREBASE_CONFIG);
+    db = firebase.database(); TS = firebase.database.ServerValue.TIMESTAMP;
+  } catch(e) { $("online1").textContent = "設定有誤，請檢查 Firebase 設定"; return; }
+  firebase.auth().signInAnonymously().catch(e => { $("online1").textContent = "連線失敗，請重新整理"; });
+  firebase.auth().onAuthStateChanged(async u => {
+    if (!u) return;
+    uid = u.uid;
+    const onl = db.ref("online/" + uid); onl.onDisconnect().remove(); onl.set(true);
+    db.ref("online").on("value", s => { const n = s.numChildren(); ["online1","online2"].forEach(id => $(id).innerHTML = "<i></i>" + n + " 人在線"); $("wait-s").textContent = "目前有 " + n + " 人在線"; });
+    if (await isBanned()) show("s-banned");
+  });
+}
+async function isBanned(){
+  const s = await db.ref("reports/" + uid).once("value");
+  return s.numChildren() >= window.LES.BAN_REPORTS;
+}
+
+// ---------- 入口 ----------
+$("ok18").addEventListener("change", e => $("go1").disabled = !e.target.checked);
+$("go1").addEventListener("click", () => show("s-profile"));
+$("go2").addEventListener("click", () => {
+  const p = { name: $("p-name").value.trim() || NAMES[Math.floor(Math.random() * NAMES.length)], age: $("p-age").value, region: $("p-region").value, ids: checked("p-ids"), intro: $("p-intro").value.trim() };
+  if (!p.age) return alertBox("請選擇年紀");
+  if (!p.region) return alertBox("請選擇地區");
+  if (hasBlockWord(p.name + p.intro) || window.LES.SCAM_WORDS.test(p.intro)) return alertBox("暱稱或自介裡有不能使用的字，也不要放聯絡方式喔");
+  me = p; want = { ages: checked("w-ages"), near: $("w-near").checked };
+  store.set("les_profile", { p: { ...p, name: $("p-name").value.trim() }, w: want });
+  findMatch();
+});
+
+// ---------- 配對 ----------
+const fits = (a, aw, b) => (!aw.ages.length || aw.ages.includes(b.age)) && (!aw.near || a.region === b.region);
+async function findMatch(){
+  if (!db || !uid) return alertBox("還在連線，請稍等一下（如果一直這樣，代表 Firebase 還沒設定好）");
+  if (await isBanned()) return show("s-banned");
+  show("s-wait"); $("wait-t").textContent = "正在幫妳找聊天對象";
+  const snap = await db.ref("queue").orderByChild("ts").limitToFirst(60).once("value");
+  const list = []; snap.forEach(c => { list.push([c.key, c.val()]); });
+  for (const [k, v] of list) {
+    if (k === uid || !v || blocked.has(k) || recent.includes(k)) continue;
+    if (!fits(me, want, v.p) || !fits(v.p, v.w, me)) continue;
+    // 搶先把對方從等待區拿走，搶到的人才建立聊天室（避免兩個人同時配到同一個）
+    let r;
+    try { r = await db.ref("queue/" + k + "/claimedBy").transaction(cur => cur ? undefined : uid); } catch(err) { continue; }
+    if (!r.committed || r.snapshot.val() !== uid) continue;
+    db.ref("queue/" + k).remove();
+    const id = db.ref("rooms").push().key;
+    const up = {};
+    up["rooms/" + id] = { members: { [uid]: true, [k]: true }, profiles: { [uid]: me, [k]: v.p }, createdAt: TS };
+    up["match/" + k] = id;
+    await db.ref().update(up);
+    return openRoom(id);
+  }
+  // 沒有適合的人：自己進等待區，等別人來配
+  const q = db.ref("queue/" + uid);
+  q.onDisconnect().remove();
+  await q.set({ p: me, w: want, ts: TS });
+  const m = db.ref("match/" + uid);
+  const cb = m.on("value", s => { if (s.val()) { m.off("value", cb); m.remove(); openRoom(s.val()); } });
+  offs.push(() => m.off("value", cb));
+}
+$("cancel").addEventListener("click", async () => { cleanup(); await db.ref("queue/" + uid).remove(); show("s-profile"); });
+
+// ---------- 聊天 ----------
+function openRoom(id){
+  cleanup(); roomId = id;
+  const room = db.ref("rooms/" + id);
+  room.onDisconnect().remove(); // 關掉頁面＝離開，整個聊天室連同訊息一起刪掉
+  $("msgs").innerHTML = ""; show("chat");
+  $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人";
+  room.once("value", s => {
+    const r = s.val(); if (!r) return ended();
+    peerUid = Object.keys(r.members).find(k => k !== uid); peer = r.profiles[peerUid] || {};
+    recent.push(peerUid); if (recent.length > 5) recent.shift();
+    $("peer-name").textContent = peer.name || "匿名";
+    $("peer-tags").innerHTML = [peer.age, peer.region].filter(Boolean).map(t => "<span class='tag'>" + esc(t) + "</span>").join("") + (peer.ids || []).map(t => "<span class='tag id'>" + esc(t) + "</span>").join("");
+    $("peer-intro").textContent = peer.intro || "";
+    sys("配對成功，跟 " + (peer.name || "對方") + " 打聲招呼吧 👋");
+    sys("⚠️ 不要匯款、不要給帳戶或證件、不要點陌生連結。有人提投資、借錢、點數，請直接檢舉。", true);
+  });
+  const msgs = room.child("messages");
+  const add = msgs.on("child_added", s => { const v = s.val(); if (v) bubble(v); });
+  const gone = room.child("members").on("value", s => { if (!s.exists() && roomId === id) ended(); });
+  offs.push(() => msgs.off("child_added", add), () => room.child("members").off("value", gone), () => room.onDisconnect().cancel());
+  setTimeout(() => $("text").focus(), 100);
+}
+function bubble(v){
+  const el = document.createElement("div");
+  el.className = "m " + (v.u === uid ? "me" : "them"); el.textContent = v.t; $("msgs").appendChild(el);
+  if (v.u !== uid && window.LES.SCAM_WORDS.test(v.t)) {
+    const f = document.createElement("div"); f.className = "flag"; f.textContent = "⚠️ 對方提到聯絡方式、連結或金錢，請小心詐騙"; $("msgs").appendChild(f);
+  }
+  $("msgs").scrollTop = $("msgs").scrollHeight;
+}
+function sys(t, warn){ const el = document.createElement("div"); el.className = "sys" + (warn ? " w" : ""); el.textContent = t; $("msgs").appendChild(el); $("msgs").scrollTop = $("msgs").scrollHeight; }
+function ended(){
+  if (!roomId) return;
+  cleanup(); roomId = null;
+  sys("對方已經離開了，對話已刪除。");
+  $("text").disabled = true; $("send").disabled = true;
+  $("b-next").textContent = "找下一位";
+}
+function cleanup(){ offs.forEach(f => { try { f(); } catch(e){} }); offs = []; }
+async function leave(){
+  const id = roomId; cleanup(); roomId = null;
+  if (id) { try { await db.ref("rooms/" + id).remove(); } catch(e){} }
+  $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人";
+}
+const hasBlockWord = t => window.LES.BLOCK_WORDS.some(w => t.includes(w));
+let lastSend = 0;
+$("composer").addEventListener("submit", e => {
+  e.preventDefault();
+  const t = $("text").value.trim(); if (!t || !roomId) return;
+  if (Date.now() - lastSend < 700) return;
+  if (hasBlockWord(t)) return sys("這則訊息有不能使用的字，沒有送出。", true);
+  lastSend = Date.now();
+  db.ref("rooms/" + roomId + "/messages").push({ u: uid, t: t.slice(0, window.LES.MAX_LEN), ts: TS });
+  $("text").value = ""; $("text").style.height = "";
+});
+$("text").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("composer").requestSubmit(); } });
+$("text").addEventListener("input", e => { e.target.style.height = "auto"; e.target.style.height = Math.min(120, e.target.scrollHeight) + "px"; });
+$("b-next").addEventListener("click", async () => { await leave(); findMatch(); });
+$("b-leave").addEventListener("click", () => confirmBox("確定要離開嗎？", "離開後這段對話會被刪除。", "離開", async () => { await leave(); show("s-profile"); }));
+$("b-report").addEventListener("click", () => {
+  if (!peerUid) return;
+  sheet("<h2>檢舉 " + esc(peer.name || "對方") + "</h2><p class='muted' style='margin:0'>檢舉後會自動離開、之後不會再配到她。被 5 個不同的人檢舉，對方就不能再進來。</p>" +
+    ["騷擾或色情","詐騙、推銷、要錢","冒充身分（例如不是女生）","未成年","其他"].map(t => "<button class='btn ghost' data-r='" + t + "'>" + t + "</button>").join("") +
+    "<button class='btn' data-x='1' style='background:none;color:var(--soft)'>取消</button>");
+  $("sheet").onclick = async e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.r) {
+      const target = peerUid;
+      blocked.add(target); store.set("les_blocked", [...blocked]);
+      try { await db.ref("reports/" + target + "/" + uid).set({ r: b.dataset.r, ts: TS }); } catch(err){}
+      closeSheet(); await leave(); sys("已經檢舉並離開，謝謝妳讓這裡更安全 🤍"); findMatch();
+    } else closeSheet();
+  };
+});
+
+// ---------- 小對話框 ----------
+function sheet(html){ $("sheet").innerHTML = html; $("modal").classList.remove("hide"); }
+function closeSheet(){ $("modal").classList.add("hide"); $("sheet").onclick = null; }
+$("modal").addEventListener("click", e => { if (e.target.id === "modal") closeSheet(); });
+function alertBox(t){ sheet("<h2>" + esc(t) + "</h2><button class='btn' data-x='1'>好</button>"); $("sheet").onclick = e => { if (e.target.closest("button")) closeSheet(); }; }
+function confirmBox(t, d, ok, fn){ sheet("<h2>" + esc(t) + "</h2><p class='muted'>" + esc(d) + "</p><button class='btn warn' data-ok='1'>" + esc(ok) + "</button><button class='btn ghost' data-x='1'>取消</button>"); $("sheet").onclick = e => { const b = e.target.closest("button"); if (!b) return; closeSheet(); if (b.dataset.ok) fn(); }; }
+initFirebase();
+}
+</script>
+</body>
+</html>
