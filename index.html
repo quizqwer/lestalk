@@ -107,6 +107,9 @@ textarea{resize:none}
 .qbtn.pulse{animation:qp 1.6s ease-in-out 3}
 @keyframes qp{50%{transform:scale(1.15);box-shadow:0 0 0 6px rgba(60,110,99,.15)}}
 .sbtn.more{padding:7px 10px;letter-spacing:1px}
+.endbar{display:flex;align-items:center;gap:12px;padding:12px 14px;background:#fbefe9;border-top:1px solid #efcdbf}
+.endbar div{flex:1}.endbar b{display:block;color:var(--warn);font-size:15.5px}.endbar span{font-size:12.5px;color:var(--soft)}
+.endbar .btn{width:auto;min-height:46px;padding:0 22px;font-size:15.5px;flex:none;margin:0}
 .qcats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qcats .btn{margin:0}
 .qcard{align-self:center;width:min(92%,420px);background:var(--surface);border:1.5px dashed var(--accent);border-radius:18px;padding:12px 16px;text-align:center}
 .qcard small{display:block;font-size:12px;color:var(--soft);font-weight:700}
@@ -221,6 +224,10 @@ textarea{resize:none}
   </div>
   <div class="msgs" id="msgs" aria-live="polite"></div>
   <div class="typing" id="typing" aria-live="polite"></div>
+  <div class="endbar hide" id="endbar" role="status">
+    <div><b id="end-title">對方已離開</b><span>這段對話已經刪除</span></div>
+    <button type="button" class="btn" id="b-rematch">重新配對</button>
+  </div>
   <form class="composer" id="composer">
     <button type="button" class="qbtn" id="b-q" aria-label="抽一個破冰題目" title="沒話聊？抽一題">🎲</button>
     <textarea id="text" rows="1" maxlength="300" placeholder="說點什麼…沒靈感就按 🎲" aria-label="訊息"></textarea>
@@ -342,7 +349,7 @@ function openRoom(id){
   const room = db.ref("rooms/" + id);
   room.onDisconnect().remove(); // 關掉頁面＝離開，整個聊天室連同訊息一起刪掉
   $("msgs").innerHTML = ""; show("chat");
-  $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人";
+  $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人"; $("endbar").classList.add("hide"); $("composer").classList.remove("hide");
   room.once("value", s => {
     const r = s.val(); if (!r) return ended();
     peerUid = Object.keys(r.members).find(k => k !== uid); peer = r.profiles[peerUid] || {};
@@ -428,15 +435,17 @@ function ended(){
   cleanup(); roomId = null;
   $("typing").innerHTML = "";
   $("peer-status").className = "pstat gone"; $("peer-status").textContent = "已離開";
-  sys("👋 " + callName(peer) + " 已經離開聊天室了，對話已刪除。按右上角「找下一位」繼續聊。", true);
+  sys("👋 " + callName(peer) + " 已經離開聊天室了", true);
   $("text").disabled = true; $("send").disabled = true;
+  $("end-title").textContent = "👋 " + callName(peer) + " 已離開";
+  $("endbar").classList.remove("hide"); $("composer").classList.add("hide");
   $("b-next").textContent = "找下一位";
 }
 function cleanup(){ offs.forEach(f => { try { f(); } catch(e){} }); offs = []; }
 async function leave(){
   const id = roomId; cleanup(); roomId = null;
   if (id) { try { await db.ref("rooms/" + id).remove(); } catch(e){} }
-  $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人";
+  $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人"; $("endbar").classList.add("hide"); $("composer").classList.remove("hide");
 }
 const hasBlockWord = t => window.LES.BLOCK_WORDS.some(w => t.includes(w));
 let lastSend = 0;
@@ -458,6 +467,7 @@ $("text").addEventListener("input", e => {
   clearTimeout(typingTimer); typingTimer = setTimeout(() => { typingOn = false; setTyping(false); }, 3000);
 });
 $("b-next").addEventListener("click", async () => { await leave(); findMatch(); });
+$("b-rematch").addEventListener("click", async () => { await leave(); findMatch(); });
 $("b-leave").addEventListener("click", () => confirmBox("確定要離開嗎？", "離開後這段對話會被刪除。", "離開", async () => { await leave(); show("s-profile"); }));
 $("b-report").addEventListener("click", () => {
   if (!peerUid) return;
