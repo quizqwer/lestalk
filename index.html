@@ -26,6 +26,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:876805063945:web:36c9aab7f8c02df2d33fd8"
 };
 window.LES = {
+  FEEDBACK_URL: "",        // 回報寄 email：貼上 Apps Script 的 /exec 網址（教學在「回報寄信_設定教學.txt」）
   BAN_REPORTS: 5,          // 被幾個不同的人檢舉就不能再進來
   MAX_LEN: 300,            // 一則訊息最多幾個字
   BLOCK_WORDS: ["約炮","炮友","一夜情","援交","性愛","裸照","做愛","約砲","砲友","喝茶","包養"], // 這些字不能送出
@@ -105,12 +106,13 @@ textarea{resize:none}
 .qbtn{flex:none;width:46px;height:46px;align-self:flex-end;border-radius:50%;background:var(--pale);font-size:22px;line-height:1}
 .qbtn.pulse{animation:qp 1.6s ease-in-out 3}
 @keyframes qp{50%{transform:scale(1.15);box-shadow:0 0 0 6px rgba(60,110,99,.15)}}
-.fb-mini{margin-top:6px;font-size:12px;color:var(--soft);background:none;padding:0;text-decoration:underline}
+.sbtn.more{padding:7px 10px;letter-spacing:1px}
+.qcats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qcats .btn{margin:0}
 .qcard{align-self:center;width:min(92%,420px);background:var(--surface);border:1.5px dashed var(--accent);border-radius:18px;padding:12px 16px;text-align:center}
 .qcard small{display:block;font-size:12px;color:var(--soft);font-weight:700}
 .qcard b{display:block;font-size:16.5px;margin:6px 0;line-height:1.45}
 .qcard span{font-size:12.5px;color:var(--soft)}
-.fb-link{display:block;margin:18px auto 0;font-size:13.5px;color:var(--soft);text-decoration:underline;background:none}
+.fb-link{display:block;margin:22px auto 0;font-size:12px;color:var(--soft);opacity:.7;text-decoration:underline;background:none;padding:4px}
 /* 對話框 */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:9;padding:16px}
 .sheet{background:var(--surface);border-radius:24px;padding:20px;width:100%;max-width:520px}
@@ -121,7 +123,7 @@ textarea{resize:none}
 
 <!-- 1. 入口：滿 18 歲＋規則＋防詐 -->
 <main id="s-gate" class="wrap">
-  <div class="brand"><div class="logo"><svg class="logo-svg" viewBox="28 12 493 256" role="img" aria-label="LEStalk"><g fill="none" stroke-width="11.6"><path d="M48,128 A104,104 0 0 1 256,128" stroke="#e8504a"/><path d="M59,128 A93,93 0 0 1 245,128" stroke="#f39a3c"/><path d="M70,128 A82,82 0 0 1 234,128" stroke="#f4cf47"/><path d="M81,128 A71,71 0 0 1 223,128" stroke="#5bb36a"/><path d="M92,128 A60,60 0 0 1 212,128" stroke="#4a90d9"/><path d="M103,128 A49,49 0 0 1 201,128" stroke="#8a5cc7"/></g><text x="40" y="225" font-family="'Arial Rounded MT Bold','Avenir Next','Helvetica Neue',Arial,sans-serif" font-weight="900" font-size="128" letter-spacing="-2" fill="#211f1c">LES<tspan fill="#3c6e63">talk</tspan></text></svg></div><div class="online" id="online1"><i></i>連線中…</div></div>
+  <div class="brand"><div class="logo"><svg class="logo-svg" viewBox="28 12 491 256" role="img" aria-label="LEStalk"><g fill="none" stroke-width="11.6"><path d="M48,128 A104,104 0 0 1 256,128" stroke="#e8504a"/><path d="M59,128 A93,93 0 0 1 245,128" stroke="#f39a3c"/><path d="M70,128 A82,82 0 0 1 234,128" stroke="#f4cf47"/><path d="M81,128 A71,71 0 0 1 223,128" stroke="#5bb36a"/><path d="M92,128 A60,60 0 0 1 212,128" stroke="#4a90d9"/><path d="M103,128 A49,49 0 0 1 201,128" stroke="#8a5cc7"/></g><path fill="#211f1c" d="M46.0 225.0H108.875V204.625H71.25V131.875H46.0Z M116.375 225.0H183.25V204.625H141.625V187.875H180.0V168.0H141.625V152.25H183.5V131.875H116.375Z M230.6875 226.125C254.25 226.125 268.4375 215.9375 268.4375 197.5C268.4375 183.375 259.875 173.375 239.3125 169.0L231.6875 167.375C222.875 165.5 219.1875 162.9375 219.1875 158.5C219.1875 154.375 222.625 151.375 230.4375 151.375C238.625 151.375 242.5 154.9375 242.9375 161.0H267.1875C267.0625 142.75 253.0 130.625 230.4375 130.625C208.3125 130.625 192.8125 142.5625 192.8125 160.25C192.8125 174.8125 202.875 183.0 219.3125 186.5L228.6875 188.5C239.0 190.6875 242.6875 193.3125 242.6875 197.5C242.6875 202.125 238.375 205.375 230.3125 205.375C220.5625 205.375 214.875 200.8125 214.4375 192.25H190.4375C190.5625 215.625 206.375 226.125 230.6875 226.125Z"/><path fill="#3c6e63" d="M317.3125 155.125H305.3125V138.5H280.1875V155.125H271.3125V173.375H280.1875V204.875C280.1875 218.8125 288.1875 226.0625 303.875 226.0625C308.375 226.0625 313.4375 225.625 319.1875 224.0625L316.1875 206.125C315.25 206.4375 311.5625 206.9375 310.0625 206.9375C306.75 206.9375 305.3125 205.5 305.3125 202.5625V173.375H317.3125Z M345.0625 226.125C354.125 226.125 360.9375 223.0 365.1875 215.125H365.6875V225.0H389.1875V177.125C389.1875 164.25 376.4375 154.25 356.5625 154.25C336.9375 154.25 326.25 163.8125 324.3125 175.5L346.9375 177.75C347.75 173.5 351.4375 171.5 356.1875 171.5C361.0 171.5 364.0625 173.5625 364.0625 177.125V177.375C364.0625 181.4375 359.625 182.6875 347.9375 183.5C333.5 184.5625 322.3125 190.4375 322.3125 205.75C322.3125 219.625 331.625 226.125 345.0625 226.125ZM353.1875 210.25C348.9375 210.25 345.9375 208.1875 345.9375 204.25C345.9375 200.6875 348.4375 197.9375 354.3125 197.0C358.25 196.375 361.625 195.5625 364.3125 194.5V200.25C364.3125 206.625 358.875 210.25 353.1875 210.25Z M425.0625 131.875H399.9375V225.0H425.0625Z M435.8125 225.0H460.9375V205.125L464.6875 200.375L478.9375 225.0H507.5625L483.1875 185.75L506.9375 155.125H478.6875L461.8125 178.625H460.9375V131.875H435.8125Z"/></svg></div><div class="online" id="online1"><i></i>連線中…</div></div>
   <div class="card">
     <p class="muted" style="margin:0">女同人格 × 測驗小站</p>
     <h1>女生的匿名聊天室</h1>
@@ -145,12 +147,12 @@ textarea{resize:none}
   </div>
   <label class="check"><input type="checkbox" id="ok18"> <span>我已滿 18 歲，也同意遵守聊天守則</span></label>
   <button class="btn" id="go1" disabled>開始</button>
-  <button type="button" class="fb-link" data-fb="1">🛠 網站怪怪的？回報給作者</button>
+  <button type="button" class="fb-link" data-fb="1">回報問題</button>
 </main>
 
 <!-- 2. 填小卡 -->
 <main id="s-profile" class="wrap hide">
-  <div class="brand"><div class="logo"><svg class="logo-svg" viewBox="28 12 493 256" role="img" aria-label="LEStalk"><g fill="none" stroke-width="11.6"><path d="M48,128 A104,104 0 0 1 256,128" stroke="#e8504a"/><path d="M59,128 A93,93 0 0 1 245,128" stroke="#f39a3c"/><path d="M70,128 A82,82 0 0 1 234,128" stroke="#f4cf47"/><path d="M81,128 A71,71 0 0 1 223,128" stroke="#5bb36a"/><path d="M92,128 A60,60 0 0 1 212,128" stroke="#4a90d9"/><path d="M103,128 A49,49 0 0 1 201,128" stroke="#8a5cc7"/></g><text x="40" y="225" font-family="'Arial Rounded MT Bold','Avenir Next','Helvetica Neue',Arial,sans-serif" font-weight="900" font-size="128" letter-spacing="-2" fill="#211f1c">LES<tspan fill="#3c6e63">talk</tspan></text></svg></div><div class="online" id="online2"><i></i>…</div></div>
+  <div class="brand"><div class="logo"><svg class="logo-svg" viewBox="28 12 491 256" role="img" aria-label="LEStalk"><g fill="none" stroke-width="11.6"><path d="M48,128 A104,104 0 0 1 256,128" stroke="#e8504a"/><path d="M59,128 A93,93 0 0 1 245,128" stroke="#f39a3c"/><path d="M70,128 A82,82 0 0 1 234,128" stroke="#f4cf47"/><path d="M81,128 A71,71 0 0 1 223,128" stroke="#5bb36a"/><path d="M92,128 A60,60 0 0 1 212,128" stroke="#4a90d9"/><path d="M103,128 A49,49 0 0 1 201,128" stroke="#8a5cc7"/></g><path fill="#211f1c" d="M46.0 225.0H108.875V204.625H71.25V131.875H46.0Z M116.375 225.0H183.25V204.625H141.625V187.875H180.0V168.0H141.625V152.25H183.5V131.875H116.375Z M230.6875 226.125C254.25 226.125 268.4375 215.9375 268.4375 197.5C268.4375 183.375 259.875 173.375 239.3125 169.0L231.6875 167.375C222.875 165.5 219.1875 162.9375 219.1875 158.5C219.1875 154.375 222.625 151.375 230.4375 151.375C238.625 151.375 242.5 154.9375 242.9375 161.0H267.1875C267.0625 142.75 253.0 130.625 230.4375 130.625C208.3125 130.625 192.8125 142.5625 192.8125 160.25C192.8125 174.8125 202.875 183.0 219.3125 186.5L228.6875 188.5C239.0 190.6875 242.6875 193.3125 242.6875 197.5C242.6875 202.125 238.375 205.375 230.3125 205.375C220.5625 205.375 214.875 200.8125 214.4375 192.25H190.4375C190.5625 215.625 206.375 226.125 230.6875 226.125Z"/><path fill="#3c6e63" d="M317.3125 155.125H305.3125V138.5H280.1875V155.125H271.3125V173.375H280.1875V204.875C280.1875 218.8125 288.1875 226.0625 303.875 226.0625C308.375 226.0625 313.4375 225.625 319.1875 224.0625L316.1875 206.125C315.25 206.4375 311.5625 206.9375 310.0625 206.9375C306.75 206.9375 305.3125 205.5 305.3125 202.5625V173.375H317.3125Z M345.0625 226.125C354.125 226.125 360.9375 223.0 365.1875 215.125H365.6875V225.0H389.1875V177.125C389.1875 164.25 376.4375 154.25 356.5625 154.25C336.9375 154.25 326.25 163.8125 324.3125 175.5L346.9375 177.75C347.75 173.5 351.4375 171.5 356.1875 171.5C361.0 171.5 364.0625 173.5625 364.0625 177.125V177.375C364.0625 181.4375 359.625 182.6875 347.9375 183.5C333.5 184.5625 322.3125 190.4375 322.3125 205.75C322.3125 219.625 331.625 226.125 345.0625 226.125ZM353.1875 210.25C348.9375 210.25 345.9375 208.1875 345.9375 204.25C345.9375 200.6875 348.4375 197.9375 354.3125 197.0C358.25 196.375 361.625 195.5625 364.3125 194.5V200.25C364.3125 206.625 358.875 210.25 353.1875 210.25Z M425.0625 131.875H399.9375V225.0H425.0625Z M435.8125 225.0H460.9375V205.125L464.6875 200.375L478.9375 225.0H507.5625L483.1875 185.75L506.9375 155.125H478.6875L461.8125 178.625H460.9375V131.875H435.8125Z"/></svg></div><div class="online" id="online2"><i></i>…</div></div>
   <div class="card">
     <h2>妳的小卡</h2>
     <p class="muted" style="margin:0">對方看得到這張卡，不會有任何真實身分。</p>
@@ -177,7 +179,7 @@ textarea{resize:none}
     <div class="hint">條件越多，等待時間可能越久。</div>
   </div>
   <button class="btn" id="go2">開始配對</button>
-  <button type="button" class="fb-link" data-fb="1">🛠 網站怪怪的？回報給作者</button>
+  <button type="button" class="fb-link" data-fb="1">回報問題</button>
 </main>
 
 <!-- 3. 等待配對 -->
@@ -190,7 +192,7 @@ textarea{resize:none}
     <button class="btn ghost" id="cancel" style="margin-top:14px">回去改條件</button>
   </div>
   <div class="scam"><b>⚠️ 提醒</b>：聊天中提到匯款、投資、點數、借錢的，請直接檢舉。</div>
-  <button type="button" class="fb-link" data-fb="1">🛠 網站怪怪的？回報給作者</button>
+  <button type="button" class="fb-link" data-fb="1">回報問題</button>
 </main>
 
 <!-- 4. 被停權 -->
@@ -199,7 +201,7 @@ textarea{resize:none}
     <h2>暫時無法進入聊天室</h2>
     <p style="margin:0">這個裝置被太多人檢舉，已經不能再使用 LEStalk。如果妳覺得是誤會，可以私訊「女同人格」Threads 帳號說明。</p>
   </div>
-  <button type="button" class="fb-link" data-fb="1">🛠 網站怪怪的？回報給作者</button>
+  <button type="button" class="fb-link" data-fb="1">回報問題</button>
 </main>
 
 <!-- 5. 聊天 -->
@@ -211,11 +213,11 @@ textarea{resize:none}
         <button class="sbtn r" id="b-report">檢舉</button>
         <button class="sbtn" id="b-next">換人</button>
         <button class="sbtn" id="b-leave">離開</button>
+        <button class="sbtn more" id="b-more" aria-label="更多">⋯</button>
       </div>
     </div>
     <div class="tags" id="peer-tags"></div>
     <div class="peer-intro" id="peer-intro"></div>
-    <button type="button" class="fb-mini" id="b-fb2">🛠 網站有問題？回報給作者</button>
   </div>
   <div class="msgs" id="msgs" aria-live="polite"></div>
   <div class="typing" id="typing" aria-live="polite"></div>
@@ -235,7 +237,8 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp
 const IDS = ["女同志","雙性戀","泛性戀","酷兒","還在探索","T","P","H（不分）","不想說"];
 const TYPES = ["T","P","H（不分）"];
 const AGES = ["18–20","21–24","25–29","30–34","35–39","40+"];
-const QS = ["今天過得怎麼樣？用一個 emoji 形容", "最近讓妳笑出來的一件小事是什麼？", "最近在追什麼劇、綜藝或 YouTuber？", "妳是早起派還是夜貓子？", "假日最理想的一天會怎麼過？", "最近單曲循環的歌是哪首？", "如果明天放假一週，妳會去哪裡？", "手搖飲固定點什麼？甜度冰塊呢？", "最近吃到最好吃的東西是什麼？", "貓派還是狗派？還是都要？", "妳有什麼奇怪的小習慣嗎？", "最常用的貼圖或 emoji 是哪個？", "最想學但還沒開始學的東西是什麼？", "最近買過最值得的東西是什麼？", "下雨天妳最喜歡做什麼？", "妳的手機桌布現在是什麼？", "有沒有一部看了好幾次的電影？", "第一次發現自己喜歡女生是什麼時候？（不想說可以跳過）", "妳覺得自己是 T、P、H 還是不想分？為什麼？", "有沒有很喜歡的女同或 GL 作品？", "出櫃對妳來說是什麼感覺？（不想說可以跳過）", "身邊有沒有很支持妳的朋友？", "心目中理想的約會是什麼樣子？", "被喜歡的人做什麼事，最容易心動？", "妳覺得自己談戀愛時是什麼類型？", "曖昧期妳是主動派還是等待派？", "最受不了另一半的什麼行為？", "收過最難忘的禮物是什麼？", "吵架的時候，妳需要冷靜還是馬上講開？", "妳的愛之語是什麼？陪伴、禮物、稱讚、肢體還是幫忙做事？", "如果可以擁有一個超能力，妳想要什麼？", "如果中了一千萬，第一件事會做什麼？", "如果可以跟任何人吃一頓飯，妳選誰？", "如果妳是一種動物，會是什麼？", "如果只能吃一種食物一輩子，妳選什麼？", "喪屍末日來了，妳覺得自己能活幾天？", "如果可以回到過去，想跟幾歲的自己說什麼？", "妳覺得自己最可愛的地方是什麼？", "最近有沒有什麼事讓妳很有成就感？", "心情不好的時候，妳會怎麼讓自己好一點？", "最近有什麼煩惱想找人聊聊嗎？", "妳覺得幾歲的自己最快樂？", "朋友都怎麼形容妳？", "妳最近在期待什麼事？", "最喜歡自己住的城市哪一點？", "有沒有一直很想去的國家？", "妳的 MBTI 是什麼？覺得準嗎？", "是星座派嗎？妳是什麼星座？", "選一個：海邊還是山上？", "選一個：在家耍廢還是出門走走？", "選一個：鹹食還是甜點？", "選一個：先吃好吃的還是留到最後？", "選一個：傳訊息還是講電話？", "選一個：熱鬧派對還是小聚會？", "選一個：計畫好的旅行還是說走就走？", "妳的網路暱稱有什麼由來嗎？", "說一個妳最近學到的冷知識", "妳最推薦的一家店是哪間？", "今天聊完之後妳要去做什麼？", "用三個詞介紹妳自己"];
+const QCATS = {"☀️ 日常": ["今天過得怎麼樣？用一個 emoji 形容", "最近讓妳笑出來的一件小事是什麼？", "最近在追什麼劇、綜藝或 YouTuber？", "妳是早起派還是夜貓子？", "假日最理想的一天會怎麼過？", "最近單曲循環的歌是哪首？", "手搖飲固定點什麼？甜度冰塊呢？", "最近吃到最好吃的東西是什麼？", "貓派還是狗派？還是都要？", "妳有什麼奇怪的小習慣嗎？", "最常用的貼圖或 emoji 是哪個？", "最近買過最值得的東西是什麼？", "妳的手機桌布現在是什麼？", "有沒有一部看了好幾次的電影？", "妳的 MBTI 是什麼？覺得準嗎？", "是星座派嗎？妳是什麼星座？", "妳最推薦的一家店是哪間？", "說一個妳最近學到的冷知識", "今天聊完之後妳要去做什麼？", "用三個詞介紹妳自己"], "🌈 女同": ["第一次發現自己喜歡女生是什麼時候？（不想說可以跳過）", "妳覺得自己是 T、P、H 還是不想分？為什麼？", "有沒有很喜歡的女同或 GL 作品？", "出櫃對妳來說是什麼感覺？（不想說可以跳過）", "身邊有沒有很支持妳的朋友？", "妳都去哪裡認識其他女同？", "有沒有去過同志遊行？感覺如何？", "最常被問到的「女同刻板問題」是什麼？", "妳有「同志雷達」嗎？準不準？", "推薦一首妳覺得很女同的歌", "如果可以跟家人說一句心裡話，妳想說什麼？（不想說可以跳過）", "妳覺得台灣對女同友善嗎？"], "💗 戀愛": ["心目中理想的約會是什麼樣子？", "被喜歡的人做什麼事，最容易心動？", "妳覺得自己談戀愛時是什麼類型？", "曖昧期妳是主動派還是等待派？", "最受不了另一半的什麼行為？", "收過最難忘的禮物是什麼？", "吵架的時候，妳需要冷靜還是馬上講開？", "妳的愛之語是什麼？陪伴、禮物、稱讚、肢體還是幫忙做事？", "第一次約會妳會想去哪裡？", "妳比較容易被外表還是個性吸引？", "交往後最想一起做的事是什麼？"], "🤔 假設": ["如果明天放假一週，妳會去哪裡？", "如果可以擁有一個超能力，妳想要什麼？", "如果中了一千萬，第一件事會做什麼？", "如果可以跟任何人吃一頓飯，妳選誰？", "如果妳是一種動物，會是什麼？", "如果只能吃一種食物一輩子，妳選什麼？", "喪屍末日來了，妳覺得自己能活幾天？", "如果可以回到過去，想跟幾歲的自己說什麼？", "如果明天醒來變成男生，妳第一件事會做什麼？", "如果可以馬上學會一項技能，妳選什麼？"], "⚖️ 二選一": ["海邊還是山上？", "在家耍廢還是出門走走？", "鹹食還是甜點？", "好吃的先吃還是留到最後？", "傳訊息還是講電話？", "熱鬧派對還是小聚會？", "計畫好的旅行還是說走就走？", "夏天還是冬天？", "看電影還是看劇？", "咖啡還是茶？", "夜景還是日出？", "一個人旅行還是跟朋友？"], "💭 聊心事": ["妳覺得自己最可愛的地方是什麼？", "最近有沒有什麼事讓妳很有成就感？", "心情不好的時候，妳會怎麼讓自己好一點？", "最近有什麼煩惱想找人聊聊嗎？", "妳覺得幾歲的自己最快樂？", "朋友都怎麼形容妳？", "妳最近在期待什麼事？", "最想學但還沒開始學的東西是什麼？", "有沒有一直很想去的國家？", "最近有沒有被誰溫暖到？", "今年最想完成的一件事是什麼？"]};
+const QS = Object.entries(QCATS).flatMap(([c, l]) => l.map(t => ({ c: c, t: c.includes("二選一") ? "選一個：" + t : t })));
 const LAZY = "這個人懶得取名字";
 const callName = p => !p || !p.name || p.name === LAZY ? "對方" : p.name;
 const store = { get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
@@ -385,7 +388,7 @@ function openRoom(id){
 function bubble(v, key){
   if (v.q) {
     const c = document.createElement("div"); c.className = "qcard";
-    c.innerHTML = "<small>🎲 " + esc(v.u === uid ? "妳" : callName(peer)) + " 抽了一題</small><b>" + esc(v.t) + "</b><span>兩個人都回答看看～</span>";
+    c.innerHTML = "<small>" + esc(typeof v.q === "string" ? v.q : "🎲") + "｜" + esc(v.u === uid ? "妳" : callName(peer)) + " 抽了一題</small><b>" + esc(v.t) + "</b><span>兩個人都回答看看～</span>";
     $("msgs").appendChild(c); $("msgs").scrollTop = $("msgs").scrollHeight; return;
   }
   const el = document.createElement("div");
@@ -472,17 +475,28 @@ $("b-report").addEventListener("click", () => {
   };
 });
 
-// ---------- 抽題目 ----------
+// ---------- 抽題目（可選類型） ----------
 let usedQ = [], lastQ = 0;
-$("b-q").addEventListener("click", () => {
+function drawQ(cat){
   if (!roomId) return;
   if (Date.now() - lastQ < 3000) return sys("慢慢來～先回答這一題吧 😊");
   lastQ = Date.now();
-  let pool = QS.map((q, i) => i).filter(i => !usedQ.includes(i));
-  if (!pool.length) { usedQ = []; pool = QS.map((q, i) => i); }
+  const all = QS.map((q, i) => i).filter(i => !cat || QS[i].c === cat);
+  let pool = all.filter(i => !usedQ.includes(i));
+  if (!pool.length) { usedQ = usedQ.filter(i => !all.includes(i)); pool = all; }
   const i = pool[Math.floor(Math.random() * pool.length)]; usedQ.push(i);
-  db.ref("rooms/" + roomId + "/messages").push({ u: uid, t: QS[i], q: true, ts: TS });
+  db.ref("rooms/" + roomId + "/messages").push({ u: uid, t: QS[i].t, q: QS[i].c, ts: TS });
   db.ref("stats/q").push({ i: i, ts: TS }).catch(() => {});   // 只記「第幾題被抽」，看大家有沒有在用
+}
+$("b-q").addEventListener("click", () => {
+  if (!roomId) return;
+  sheet("<h2>抽一題破冰 🎲</h2><p class='muted' style='margin:0 0 10px'>選一種類型，兩個人一起回答</p><div class='qcats'>" +
+    ["🎲 隨便都好"].concat(Object.keys(QCATS)).map((c, n) => "<button class='btn ghost' data-c='" + (n ? c : "") + "'>" + c + "</button>").join("") +
+    "</div><button class='btn' data-x='1' style='background:none;color:var(--soft)'>取消</button>");
+  $("sheet").onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    closeSheet(); if (!b.dataset.x) drawQ(b.dataset.c);
+  };
 });
 
 // ---------- 回報問題給作者 ----------
@@ -499,14 +513,27 @@ function openFeedback(){
     const t = $("fb-t").value.trim(); const c = (document.querySelector("#fb-cat input:checked") || {}).value || "其他";
     if (!t) return $("fb-t").focus();
     if (Date.now() - store.get("les_fb_ts", 0) < 60000) { closeSheet(); return alertBox2("剛剛已經收到囉", "一分鐘後才能再回報一次，謝謝妳 🤍"); }
-    if (!db || !uid) { closeSheet(); return alertBox2("現在連不上網站", "請重新整理之後再回報一次。如果一直連不上，也可以私訊「女同人格」Threads 帳號。"); }
     const info = { c: c, t: t.slice(0, 500), contact: $("fb-c").value.trim().slice(0, 60), page: roomId ? "聊天中" : (document.querySelector("main:not(.hide)") || {}).id || "", ua: navigator.userAgent.slice(0, 200), w: innerWidth + "x" + innerHeight, ts: TS };
-    try { await db.ref("feedback").push(info); store.set("les_fb_ts", Date.now()); closeSheet(); alertBox2("收到了，謝謝妳！", "我會盡快看，一起把 LEStalk 變得更好 🌈"); }
-    catch(err) { closeSheet(); alertBox2("沒有送出成功", "請稍後再試，或私訊「女同人格」Threads 帳號。"); }
+    let ok = false;
+    if (window.LES.FEEDBACK_URL) {
+      try { await fetch(window.LES.FEEDBACK_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({}, info, { ts: new Date().toLocaleString("zh-TW", { timeZone: "Asia/Taipei" }) })) }); ok = true; } catch(err) {}
+    }
+    if (db && uid) { try { await db.ref("feedback").push(info); ok = true; } catch(err) {} }
+    closeSheet();
+    if (ok) { store.set("les_fb_ts", Date.now()); alertBox2("收到了，謝謝妳！", "我會盡快看，一起把 LEStalk 變得更好 🌈"); }
+    else alertBox2("沒有送出成功", "請稍後再試，或私訊「女同人格」Threads 帳號。");
   };
 }
 document.querySelectorAll("[data-fb]").forEach(b => b.addEventListener("click", openFeedback));
-$("b-fb2").addEventListener("click", openFeedback);
+$("b-more").addEventListener("click", () => {
+  sheet("<h2>更多</h2><button class='btn ghost' data-m='rules'>聊天守則</button><button class='btn ghost' data-m='fb'>回報問題給作者</button><button class='btn' data-x='1' style='background:none;color:var(--soft)'>關閉</button>");
+  $("sheet").onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.m === "fb") return openFeedback();
+    if (b.dataset.m === "rules") return alertBox2("聊天守則", "滿 18 歲才能使用；尊重每個人，不騷擾、不歧視、不傳色情；不要給聯絡方式、不匯款、不點陌生連結；遇到不舒服的人直接按「檢舉」。");
+    closeSheet();
+  };
+});
 
 // ---------- 小對話框 ----------
 function sheet(html){ $("sheet").innerHTML = html; $("modal").classList.remove("hide"); }
