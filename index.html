@@ -174,13 +174,6 @@ textarea{resize:none}
     <textarea id="p-intro" rows="2" maxlength="40" placeholder="例如：最近在追劇，想找人聊天"></textarea>
     <div class="hint">不要寫 LINE、IG、電話這類聯絡方式。</div>
   </div>
-  <div class="card">
-    <h2>想跟誰聊</h2>
-    <div class="f" style="font-weight:700;font-size:14.5px;margin:6px 0 6px">年紀（不選就是不限）</div>
-    <div class="chips" id="w-ages"></div>
-    <label class="check"><input type="checkbox" id="w-near"> <span>只想跟同地區的人聊</span></label>
-    <div class="hint">條件越多，等待時間可能越久。</div>
-  </div>
   <button class="btn" id="go2">開始配對</button>
   <button type="button" class="fb-link" data-fb="1">回報問題</button>
 </main>
@@ -191,10 +184,7 @@ textarea{resize:none}
     <h2 id="wait-t">正在幫妳找聊天對象</h2>
     <div class="dots"><i></i><i></i><i></i></div>
     <p class="muted"><span id="wait-s">目前有 — 人在線</span><span id="wait-q"></span></p>
-    <div class="hide" id="wait-long" style="margin-top:12px">
-      <p class="muted">等比較久了嗎？現在在線的人可能不太符合妳選的條件，放寬一點會比較快配到。</p>
-      <button class="btn" id="relax" style="margin-top:10px">放寬條件，誰都可以聊</button>
-    </div>
+    <p class="muted hide" id="wait-long" style="margin-top:12px">等比較久了嗎？可能剛好大家都在聊天中，再等一下下，有人空出來就會馬上配到 💬</p>
     <button class="btn ghost" id="cancel" style="margin-top:14px">回去改條件</button>
   </div>
   <div class="scam"><b>⚠️ 提醒</b>：聊天中提到匯款、投資、點數、借錢的，請直接檢舉。</div>
@@ -254,7 +244,6 @@ const callName = p => !p || !p.name || p.name === LAZY ? "對方" : p.name;
 const store = { get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
 
 $("p-ids").innerHTML = IDS.map(t => "<label class='chip'><input type='checkbox' value='" + t + "'><span>" + t + "</span></label>").join("");
-$("w-ages").innerHTML = AGES.map(t => "<label class='chip'><input type='checkbox' value='" + t + "'><span>" + t + "</span></label>").join("");
 const checked = id => [...document.querySelectorAll("#" + id + " input:checked")].map(i => i.value);
 const show = id => ["s-gate","s-profile","s-wait","s-banned","chat"].forEach(s => $(s).classList.toggle("hide", s !== id));
 
@@ -263,8 +252,6 @@ const saved = store.get("les_profile", null);
 if (saved) {
   $("p-name").value = saved.p.name || ""; $("p-age").value = saved.p.age || ""; $("p-region").value = saved.p.region || ""; $("p-intro").value = saved.p.intro || "";
   document.querySelectorAll("#p-ids input").forEach(i => i.checked = (saved.p.ids || []).includes(i.value));
-  document.querySelectorAll("#w-ages input").forEach(i => i.checked = (saved.w.ages || []).includes(i.value));
-  $("w-near").checked = !!saved.w.near;
 }
 
 // ---------- Firebase ----------
@@ -300,7 +287,7 @@ $("s-profile").addEventListener("input", saveDraft); $("s-profile").addEventList
 function saveDraft(){
   store.set("les_profile", {
     p: { name: $("p-name").value.trim(), age: $("p-age").value, region: $("p-region").value, ids: checked("p-ids"), intro: $("p-intro").value.trim() },
-    w: { ages: checked("w-ages"), near: $("w-near").checked }
+    w: {}
   });
 }
 
@@ -313,13 +300,13 @@ $("go2").addEventListener("click", () => {
   if (!p.region) return alertBox("請選擇地區");
   if (p.intro.length < 2) { $("p-intro").focus(); return alertBox2("請寫一句話自介", "簡單一句就好，例如「最近在追劇，想找人聊天」，對方比較知道怎麼開口 😊"); }
   if (hasBlockWord(p.name + p.intro) || window.LES.SCAM_WORDS.test(p.intro)) return alertBox("暱稱或自介裡有不能使用的字，也不要放聯絡方式喔");
-  me = p; want = { ages: checked("w-ages"), near: $("w-near").checked };
+  me = p; want = {}; // 不設條件：誰都可以配
   store.set("les_profile", { p: { ...p, name: $("p-name").value.trim() }, w: want });
   findMatch();
 });
 
 // ---------- 配對 ----------
-const fits = (a, aw, b) => (!(aw.ages || []).length || aw.ages.includes(b.age)) &&
+const fits = (a, aw = {}, b) => (!(aw.ages || []).length || aw.ages.includes(b.age)) &&
   (!aw.near || a.region === b.region);
 // 從等待區找一個合適的人配對。myTs 有值＝我自己也在等待區（只主動找比我早來的人，避免兩邊同時互配）
 async function scanAndClaim(myTs){
@@ -355,7 +342,7 @@ async function findMatch(){
   if (!db || !uid) return alertBox2("聊天室還在連線中", "等幾秒再按一次喔～如果一直進不去，請重新整理頁面，或換個網路（Wi-Fi／行動網路）試試看。");
   if (await isBanned()) return show("s-banned");
   show("s-wait"); $("wait-t").textContent = "正在幫妳找聊天對象";
-  $("relax").textContent = "放寬條件，誰都可以聊"; $("relax").disabled = false; $("wait-q").textContent = "";
+  $("wait-q").textContent = "";
   $("wait-long").classList.add("hide"); clearTimeout(window._lt); window._lt = setTimeout(() => $("wait-long").classList.remove("hide"), 30000);
   if (await scanAndClaim(0)) return;
   // 沒有適合的人：自己進等待區，等別人來配；同時每 4 秒再找一次（有人跟我差不多同時進來也配得到）
@@ -372,12 +359,6 @@ async function findMatch(){
   }, 4000);
   offs.push(() => m.off("value", cb), () => clearInterval(timer), () => clearTimeout(window._lt));
 }
-// 等太久：一鍵放寬條件（只影響這次配對）
-$("relax").addEventListener("click", () => {
-  want = { ages: [], near: false };
-  if (db && uid) db.ref("queue/" + uid + "/w").set(want).catch(() => {});
-  $("relax").textContent = "✓ 已經改成誰都可以"; $("relax").disabled = true;
-});
 $("cancel").addEventListener("click", async () => { cleanup(); await db.ref("queue/" + uid).remove(); show("s-profile"); });
 
 // ---------- 聊天 ----------
