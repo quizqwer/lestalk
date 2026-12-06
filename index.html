@@ -295,12 +295,35 @@ function initFirebase(){
       // 一般使用者不顯示人數；網址加 ?admin 才看得到完整數字（只有總數，沒有個人資料）
       const v = Object.values(s.val() || {}), cnt = k => v.filter(x => x === k).length;
       const label = IS_ADMIN
-        ? "在線 " + v.filter(x => typeof x === "string").length + "・逛 " + cnt("b") + "・等 " + cnt("w") + "・聊 " + cnt("c") + "・舊版 " + v.filter(x => x === true).length
+        ? "線上 " + v.filter(x => typeof x === "string").length + "｜首頁 " + cnt("b") + "・配對 " + cnt("w") + "・聊天 " + cnt("c") + "（" + Math.floor(cnt("c") / 2) + " 間）" + (v.some(x => x === true) ? "・舊版網頁 " + v.filter(x => x === true).length : "")
         : "聊天室開放中";
-      ["online1","online2"].forEach(id => $(id).innerHTML = "<i></i>" + label); });
-    if (await isBanned()) show("s-banned");
+      ["online1","online2"].forEach(id => { $(id).innerHTML = "<i></i>" + label; if (IS_ADMIN) { $(id).style.fontSize = "11px"; $(id).style.padding = "3px 9px"; } }); });
+    if (await isBanned()) return show("s-banned");
+    tryResume();
   });
 }
+// 不小心滑掉、網頁被重新載入：剛剛的聊天室還在的話，直接回去（訊息都還在）
+async function tryResume(){
+  const saved = store.get("les_room", null);
+  if (!saved || !saved.id || Date.now() - (saved.t || 0) > 15 * 60000) return store.set("les_room", null);
+  try {
+    const s = await db.ref("rooms/" + saved.id + "/members/" + uid).once("value");
+    if (!s.exists()) { store.set("les_room", null); return alertBox2("剛剛的聊天已經結束了", "對方已經離開，或等太久沒回來，聊天室已經刪除。可以重新配對找新的人聊 💬"); }
+    const d = store.get("les_profile", null); if (d && d.p) { me = d.p; want = { any: true }; }
+    resuming = true; openRoom(saved.id);
+  } catch(e) { store.set("les_room", null); }
+}
+let resuming = false;
+// ---------- 防止不小心滑掉：往回滑只會回上一步；聊天中會先問要不要離開 ----------
+function trapBack(){ if (!history.state || history.state.les !== "in") history.pushState({ les: "in" }, ""); }
+window.addEventListener("popstate", () => {
+  const vis = id => !$(id).classList.contains("hide");
+  if (roomId) { history.pushState({ les: "in" }, ""); confirmBox("確定要離開嗎？", "離開後這段對話會被刪除。", "離開", async () => { await leave(); show("s-profile"); }); }
+  else if (vis("s-wait")) $("cancel").click();
+  else if (vis("chat")) show("s-profile");
+  else if (vis("s-profile")) show("s-gate");
+});
+window.addEventListener("beforeunload", e => { if (roomId) { e.preventDefault(); e.returnValue = ""; } });
 async function isBanned(){
   const s = await db.ref("reports/" + uid).once("value");
   return s.numChildren() >= window.LES.BAN_REPORTS;
@@ -317,7 +340,7 @@ function saveDraft(){
 
 // ---------- 入口 ----------
 $("ok18").addEventListener("change", e => $("go1").disabled = !e.target.checked);
-$("go1").addEventListener("click", () => show("s-profile"));
+$("go1").addEventListener("click", () => { history.pushState({ les: "p" }, ""); show("s-profile"); });
 $("go2").addEventListener("click", () => {
   const p = { name: $("p-name").value.trim() || LAZY, age: $("p-age").value, region: $("p-region").value, ids: checked("p-ids"), intro: $("p-intro").value.trim() };
   if (!p.age) return alertBox("請選擇年紀");
@@ -336,7 +359,7 @@ const fits = (a, aw = {}, b) => (!(aw.ages || []).length || aw.ages.includes(b.a
 async function scanAndClaim(myTs){
   const snap = await db.ref("queue").orderByChild("ts").limitToFirst(100).once("value");
   const list = []; snap.forEach(c => { list.push([c.key, c.val()]); });
-  if (IS_ADMIN) $("wait-q").textContent = "（等配對 " + Math.max(list.length, 1) + " 人）";
+  if (IS_ADMIN) $("wait-q").textContent = "（管理員：現在有 " + Math.max(list.length, 1) + " 人在等配對）";
   for (const [k, v] of list) {
     if (k === uid || !v || !v.p || v.claimedBy || blocked.has(k) || recent.includes(k)) continue;
     if (myTs && !(v.ts < myTs || (v.ts === myTs && k < uid))) continue;
@@ -365,7 +388,7 @@ async function scanAndClaim(myTs){
 async function findMatch(){
   if (!db || !uid) return alertBox2("聊天室還在連線中", "等幾秒再按一次喔～如果一直進不去，請重新整理頁面，或換個網路（Wi-Fi／行動網路）試試看。");
   if (await isBanned()) return show("s-banned");
-  show("s-wait"); $("wait-t").textContent = "正在幫妳找聊天對象"; setPresence("w");
+  trapBack(); show("s-wait"); $("wait-t").textContent = "正在幫妳找聊天對象"; setPresence("w");
   $("wait-q").textContent = "";
   $("wait-long").classList.add("hide"); clearTimeout(window._lt); window._lt = setTimeout(() => $("wait-long").classList.remove("hide"), 30000);
   if (await scanAndClaim(0)) return;
@@ -436,9 +459,13 @@ window.addEventListener("pagehide", () => { if (roomId) logChat("關閉網頁");
 // ---------- 聊天 ----------
 function openRoom(id){
   cleanup(); roomId = id; setPresence("c");
-  chatStart = Date.now(); msgCount = 0; chatLogged = false; chatRoom = id;
+  const back = resuming; resuming = false;
+  const saved = store.get("les_room", null);
+  store.set("les_room", { id, t: Date.now(), start: back && saved && saved.id === id ? saved.start : Date.now() });
+  trapBack();
+  chatStart = back && saved && saved.start ? saved.start : Date.now(); msgCount = 0; chatLogged = false; chatRoom = id;
   const room = db.ref("rooms/" + id);
-  // 不再「一斷線就刪聊天室」：手機切 App、鎖螢幕、網路閃一下都會斷線，改成先標記「斷線」，60 秒內回來就繼續聊
+  // 不再「一斷線就刪聊天室」：手機切 App、鎖螢幕、網路閃一下都會斷線，改成先標記「斷線」，3 分鐘內回來就繼續聊（網頁重新載入也會自動回到這間）
   $("msgs").innerHTML = ""; show("chat"); contactTipShown = false;
   $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人"; $("endbar").classList.add("hide"); $("composer").classList.remove("hide");
   room.once("value", s => {
@@ -448,6 +475,7 @@ function openRoom(id){
     $("peer-name").textContent = peer.name || LAZY;
     $("peer-tags").innerHTML = [peer.age, peer.region].filter(Boolean).map(t => "<span class='tag'>" + esc(t) + "</span>").join("") + (peer.ids || []).map(t => "<span class='tag id'>" + esc(t) + "</span>").join("");
     $("peer-intro").textContent = peer.intro || "";
+    if (back) { sys("已經回到剛剛的聊天室 👋"); return; }
     sys("配對成功，跟 " + callName(peer) + " 打聲招呼吧 👋");
     sys("⚠️ 不要匯款、不要給帳戶或證件、不要點陌生連結。有人提投資、借錢、點數，請直接檢舉。", true);
     sys("沒話聊的時候，按輸入框左邊的 🎲 抽一個破冰題目，兩個人一起回答 💬"); $("b-q").classList.add("pulse"); setTimeout(() => $("b-q").classList.remove("pulse"), 5200);
@@ -457,7 +485,7 @@ function openRoom(id){
   const add = msgs.on("child_added", s => { const v = s.val(); if (v) { msgCount++; bubble(v, s.key); if (v.u !== uid) { lastIncoming = s.key; markRead(); } } });
   // 輸入中：對方在打字時顯示「正在輸入…」
   room.child("hb").set(TS).catch(() => {});
-  const hbTimer = setInterval(() => { if (roomId === id) room.child("hb").set(TS).catch(() => {}); }, 120000); // 每 2 分鐘報一次「還有人在」
+  const hbTimer = setInterval(() => { if (roomId === id) { room.child("hb").set(TS).catch(() => {}); const sv = store.get("les_room", null); if (sv && sv.id === id) store.set("les_room", { ...sv, t: Date.now() }); } }, 120000); // 每 2 分鐘報一次「還有人在」
   offs.push(() => clearInterval(hbTimer));
   const myTyping = room.child("typing/" + uid); myTyping.onDisconnect().remove();
   const typ = room.child("typing").on("value", s => {
@@ -478,7 +506,7 @@ function openRoom(id){
     clearTimeout(awayTimer); clearTimeout(offTimer);
     if (v === "off") {
       peerSeen = true; wasAway = true; $("peer-status").className = "pstat away"; $("peer-status").textContent = "📶 連線中斷，等她回來…";
-      offTimer = setTimeout(() => { if (roomId === id) { db.ref("rooms/" + id).remove().catch(() => {}); ended("對方斷線"); } }, 60000);
+      offTimer = setTimeout(() => { if (roomId === id) { db.ref("rooms/" + id).remove().catch(() => {}); ended("對方斷線"); } }, 180000);
     } else if (v === "here") {
       peerSeen = true; $("peer-status").className = "pstat"; $("peer-status").textContent = "● 在線";
       if (wasAway) sys(callName(peer) + " 回來了"); wasAway = false;
@@ -540,7 +568,7 @@ function sys(t, warn){ const el = document.createElement("div"); el.className = 
 function ended(reason){
   if (!roomId) return;
   logChat(reason || "對方離開");
-  cleanup(); roomId = null; setPresence("b");
+  cleanup(); roomId = null; setPresence("b"); store.set("les_room", null);
   $("typing").innerHTML = "";
   $("peer-status").className = "pstat gone"; $("peer-status").textContent = "已離開";
   sys("👋 " + callName(peer) + " 已經離開聊天室了", true);
@@ -552,7 +580,7 @@ function ended(reason){
 function cleanup(){ offs.forEach(f => { try { f(); } catch(e){} }); offs = []; }
 async function leave(reason){
   if (roomId) logChat(reason || "按離開");
-  const id = roomId; cleanup(); roomId = null; setPresence("b");
+  const id = roomId; cleanup(); roomId = null; setPresence("b"); store.set("les_room", null);
   if (id) {
     // 先告訴對方「我離開了」，等一下下再刪掉聊天室，對方才收得到提示
     try { await db.ref("rooms/" + id + "/state/" + uid).set("left"); } catch(e){}
