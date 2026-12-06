@@ -202,7 +202,7 @@ textarea{resize:none}
     <div class="dots"><i></i><i></i><i></i></div>
     <p class="muted"><span id="wait-s">配對成功會馬上進入聊天室</span><span id="wait-q"></span></p>
     <p class="muted hide" id="wait-long" style="margin-top:12px">等比較久了嗎？可能剛好大家都在聊天中，再等一下下，有人空出來就會馬上配到 💬</p>
-    <button class="btn ghost" id="cancel" style="margin-top:14px">回去改條件</button>
+    <button class="btn ghost" id="cancel" style="margin-top:14px">回上一步</button>
   </div>
   <div class="scam"><b>⚠️ 提醒</b>：聊天中提到匯款、投資、點數、借錢的，請直接檢舉。</div>
   <button type="button" class="fb-link" data-fb="1">回報問題</button>
@@ -324,7 +324,7 @@ $("go2").addEventListener("click", () => {
   if (!p.region) return alertBox("請選擇地區");
   if (p.intro.length < 2) { $("p-intro").focus(); return alertBox2("請寫一句話自介", "簡單一句就好，例如「最近在追劇，想找人聊天」，對方比較知道怎麼開口 😊"); }
   if (hasBlockWord(p.name + p.intro) || window.LES.SCAM_WORDS.test(p.intro)) return alertBox("暱稱或自介裡有不能使用的字，也不要放聯絡方式喔");
-  me = p; want = {}; // 不設條件：誰都可以配
+  me = p; want = { any: true }; // 不設條件：誰都可以配（不能是空物件，Firebase 會把空的欄位丟掉，等待區規則就會擋下）
   store.set("les_profile", { p: { ...p, name: $("p-name").value.trim() }, w: want });
   findMatch();
 });
