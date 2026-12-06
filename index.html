@@ -2,7 +2,8 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light">
 <title>LEStalk｜女生的匿名聊天室</title>
 <meta name="description" content="給女同志、雙性戀與酷兒女生的匿名聊天室。不用註冊，填一張小卡就能開聊。">
 <meta property="og:title" content="LEStalk｜女生的匿名聊天室">
@@ -44,6 +45,7 @@ window.LES = {
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "GenSenRounded TC","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{color:#211f1c;-webkit-text-fill-color:#211f1c;background-color:#fff}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .hide{display:none!important}
@@ -272,9 +274,11 @@ function initFirebase(){
   firebase.auth().onAuthStateChanged(async u => {
     if (!u) return;
     uid = u.uid;
-    const onl = db.ref("online/" + uid);
-    db.ref(".info/connected").on("value", c => { if (c.val() === true) { onl.onDisconnect().remove(); onl.set(true); } }); // 斷線重連後重新算在線
-    db.ref("online").on("value", s => { const n = s.numChildren(); ["online1","online2"].forEach(id => $(id).innerHTML = "<i></i>" + n + " 人在線"); $("wait-s").textContent = "目前有 " + n + " 人在線"; });
+    db.ref(".info/connected").on("value", c => { if (c.val() === true) { connected = true; setPresence(presence, true); } else connected = false; }); // 斷線重連後重新算在線
+    db.ref("online").on("value", s => {
+      const all = s.val() || {}; const n = Object.keys(all).length;
+      const busy = Object.values(all).filter(v => v === "w" || v === "c").length;
+      ["online1","online2"].forEach(id => $(id).innerHTML = "<i></i>" + n + " 人在線・" + busy + " 人在聊"); $("wait-s").textContent = "目前有 " + n + " 人在線"; });
     if (await isBanned()) show("s-banned");
   });
 }
@@ -342,7 +346,7 @@ async function scanAndClaim(myTs){
 async function findMatch(){
   if (!db || !uid) return alertBox2("聊天室還在連線中", "等幾秒再按一次喔～如果一直進不去，請重新整理頁面，或換個網路（Wi-Fi／行動網路）試試看。");
   if (await isBanned()) return show("s-banned");
-  show("s-wait"); $("wait-t").textContent = "正在幫妳找聊天對象";
+  show("s-wait"); $("wait-t").textContent = "正在幫妳找聊天對象"; setPresence("w");
   $("wait-q").textContent = "";
   $("wait-long").classList.add("hide"); clearTimeout(window._lt); window._lt = setTimeout(() => $("wait-long").classList.remove("hide"), 30000);
   if (await scanAndClaim(0)) return;
@@ -360,7 +364,27 @@ async function findMatch(){
   }, 4000);
   offs.push(() => m.off("value", cb), () => clearInterval(timer), () => clearTimeout(window._lt));
 }
-$("cancel").addEventListener("click", async () => { cleanup(); await db.ref("queue/" + uid).remove(); show("s-profile"); });
+$("cancel").addEventListener("click", async () => { cleanup(); setPresence("b"); await db.ref("queue/" + uid).remove(); show("s-profile"); });
+
+// ---------- 在線人數：閒置的人不算 ----------
+let presence = "b", connected = false, idleOff = false, lastActive = Date.now(), hiddenAt = 0;
+function setPresence(st, force){
+  presence = st; if (!db || !uid || !connected) return;
+  const ref = db.ref("online/" + uid);
+  if (idleOff && !force) return;
+  ref.onDisconnect().remove(); ref.set(st).catch(() => {});
+}
+function markActive(){
+  lastActive = Date.now();
+  if (idleOff) { idleOff = false; setPresence(presence, true); }
+}
+["pointerdown","keydown","touchstart","scroll"].forEach(ev => window.addEventListener(ev, markActive, { passive: true }));
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") hiddenAt = Date.now(); else { hiddenAt = 0; markActive(); } });
+setInterval(() => {
+  if (!db || !uid || idleOff || presence !== "b") return; // 等配對、聊天中的人一律算在線
+  const idle = Date.now() - lastActive > 10 * 60000 || (hiddenAt && Date.now() - hiddenAt > 3 * 60000);
+  if (idle) { idleOff = true; db.ref("online/" + uid).remove().catch(() => {}); }
+}, 30000);
 
 // ---------- 手機鍵盤：聊天室縮到鍵盤上面，輸入框和最新訊息都看得到 ----------
 function fitChat(){
@@ -374,7 +398,7 @@ $("text").addEventListener("blur", () => setTimeout(() => { $("chat").style.top 
 
 // ---------- 聊天 ----------
 function openRoom(id){
-  cleanup(); roomId = id;
+  cleanup(); roomId = id; setPresence("c");
   const room = db.ref("rooms/" + id);
   // 不再「一斷線就刪聊天室」：手機切 App、鎖螢幕、網路閃一下都會斷線，改成先標記「斷線」，60 秒內回來就繼續聊
   $("msgs").innerHTML = ""; show("chat"); contactTipShown = false;
@@ -474,7 +498,7 @@ function setTyping(on){
 function sys(t, warn){ const el = document.createElement("div"); el.className = "sys" + (warn ? " w" : ""); el.textContent = t; $("msgs").appendChild(el); $("msgs").scrollTop = $("msgs").scrollHeight; }
 function ended(){
   if (!roomId) return;
-  cleanup(); roomId = null;
+  cleanup(); roomId = null; setPresence("b");
   $("typing").innerHTML = "";
   $("peer-status").className = "pstat gone"; $("peer-status").textContent = "已離開";
   sys("👋 " + callName(peer) + " 已經離開聊天室了", true);
@@ -485,7 +509,7 @@ function ended(){
 }
 function cleanup(){ offs.forEach(f => { try { f(); } catch(e){} }); offs = []; }
 async function leave(){
-  const id = roomId; cleanup(); roomId = null;
+  const id = roomId; cleanup(); roomId = null; setPresence("b");
   if (id) {
     // 先告訴對方「我離開了」，等一下下再刪掉聊天室，對方才收得到提示
     try { await db.ref("rooms/" + id + "/state/" + uid).set("left"); } catch(e){}
