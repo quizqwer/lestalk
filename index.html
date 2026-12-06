@@ -200,7 +200,7 @@ textarea{resize:none}
   <div class="card wait">
     <h2 id="wait-t">正在幫妳找聊天對象</h2>
     <div class="dots"><i></i><i></i><i></i></div>
-    <p class="muted"><span id="wait-s">目前有 — 人在線</span><span id="wait-q"></span></p>
+    <p class="muted"><span id="wait-s">配對成功會馬上進入聊天室</span><span id="wait-q"></span></p>
     <p class="muted hide" id="wait-long" style="margin-top:12px">等比較久了嗎？可能剛好大家都在聊天中，再等一下下，有人空出來就會馬上配到 💬</p>
     <button class="btn ghost" id="cancel" style="margin-top:14px">回去改條件</button>
   </div>
@@ -258,6 +258,7 @@ const QCATS = {"☀️ 日常": ["今天過得怎麼樣？用一個 emoji 形容
 const QS = Object.entries(QCATS).flatMap(([c, l]) => l.map(t => ({ c: c, t: c.includes("二選一") ? "選一個：" + t : t })));
 const LAZY = "這個人懶得取名字";
 const callName = p => !p || !p.name || p.name === LAZY ? "對方" : p.name;
+const IS_ADMIN = new URLSearchParams(location.search).has("admin");
 const store = { get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
 
 $("p-ids").innerHTML = IDS.map(t => "<label class='chip'><input type='checkbox' value='" + t + "'><span>" + t + "</span></label>").join("");
@@ -291,9 +292,12 @@ function initFirebase(){
     uid = u.uid;
     db.ref(".info/connected").on("value", c => { if (c.val() === true) { connected = true; setPresence(presence, true); } else connected = false; }); // 斷線重連後重新算在線
     db.ref("online").on("value", s => {
-      const all = s.val() || {}; const n = Object.values(all).filter(v => typeof v === "string").length; // 舊版網頁（true）不算
-      const busy = Object.values(all).filter(v => v === "w" || v === "c").length;
-      ["online1","online2"].forEach(id => $(id).innerHTML = "<i></i>" + n + " 人在線" + (busy ? "・" + busy + " 人在聊" : "")); $("wait-s").textContent = "目前有 " + n + " 人在線"; });
+      // 一般使用者不顯示人數；網址加 ?admin 才看得到完整數字（只有總數，沒有個人資料）
+      const v = Object.values(s.val() || {}), cnt = k => v.filter(x => x === k).length;
+      const label = IS_ADMIN
+        ? "在線 " + v.filter(x => typeof x === "string").length + "・逛 " + cnt("b") + "・等 " + cnt("w") + "・聊 " + cnt("c") + "・舊版 " + v.filter(x => x === true).length
+        : "聊天室開放中";
+      ["online1","online2"].forEach(id => $(id).innerHTML = "<i></i>" + label); });
     if (await isBanned()) show("s-banned");
   });
 }
@@ -332,7 +336,7 @@ const fits = (a, aw = {}, b) => (!(aw.ages || []).length || aw.ages.includes(b.a
 async function scanAndClaim(myTs){
   const snap = await db.ref("queue").orderByChild("ts").limitToFirst(100).once("value");
   const list = []; snap.forEach(c => { list.push([c.key, c.val()]); });
-  $("wait-q").textContent = "・" + Math.max(list.length, 1) + " 人在等配對";
+  if (IS_ADMIN) $("wait-q").textContent = "（等配對 " + Math.max(list.length, 1) + " 人）";
   for (const [k, v] of list) {
     if (k === uid || !v || !v.p || v.claimedBy || blocked.has(k) || recent.includes(k)) continue;
     if (myTs && !(v.ts < myTs || (v.ts === myTs && k < uid))) continue;
