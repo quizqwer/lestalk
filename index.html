@@ -439,8 +439,15 @@ setInterval(() => {
 }, 30000);
 
 // ---------- 手機鍵盤：聊天室縮到鍵盤上面，輸入框和最新訊息都看得到 ----------
+let kbClosingUntil = 0;
+const typingNow = () => { const a = document.activeElement; return !!a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT"); };
 function fitChat(){
   const vv = window.visualViewport; if (!vv || $("chat").classList.contains("hide")) return;
+  // 收鍵盤時 iPhone 要等動畫結束才回報新高度：這段時間直接用整個螢幕高度，輸入框馬上回到最下面
+  if (!typingNow() && Date.now() < kbClosingUntil) {
+    if ($("chat").style.height || $("chat").style.top) { $("chat").style.height = ""; $("chat").style.top = ""; $("msgs").scrollTop = $("msgs").scrollHeight; }
+    return;
+  }
   const h = Math.round(vv.height) + "px", t = Math.round(vv.offsetTop) + "px";
   if ($("chat").style.height !== h || $("chat").style.top !== t) {
     $("chat").style.height = h; $("chat").style.top = t;
@@ -467,7 +474,7 @@ $("text").addEventListener("touchend", e => {
   e.preventDefault(); trackKeyboard(900);
   try { $("text").focus({ preventScroll: true }); } catch(err) { $("text").focus(); }
 });
-$("text").addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== $("text")) { $("chat").style.top = "0px"; fitChat(); } }, 100));
+$("text").addEventListener("blur", () => { kbClosingUntil = Date.now() + 800; setTimeout(() => { if (!typingNow()) fitChat(); }, 0); });
 
 // ---------- 聊天統計（只記時間、則數、結束方式，不記內容） ----------
 let chatStart = 0, msgCount = 0, chatLogged = true, chatRoom = "";
