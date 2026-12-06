@@ -278,7 +278,7 @@ function initFirebase(){
     db.ref("online").on("value", s => {
       const all = s.val() || {}; const n = Object.keys(all).length;
       const busy = Object.values(all).filter(v => v === "w" || v === "c").length;
-      ["online1","online2"].forEach(id => $(id).innerHTML = "<i></i>" + n + " 人在線・" + busy + " 人在聊"); $("wait-s").textContent = "目前有 " + n + " 人在線"; });
+      ["online1","online2"].forEach(id => $(id).innerHTML = "<i></i>" + n + " 人在線" + (busy ? "・" + busy + " 人在聊" : "")); $("wait-s").textContent = "目前有 " + n + " 人在線"; });
     if (await isBanned()) show("s-banned");
   });
 }
