@@ -115,6 +115,17 @@ textarea{resize:none}
 .endbar .btn{width:auto;min-height:46px;padding:0 22px;font-size:15.5px;flex:none;margin:0}
 .fb-link{display:block;margin:22px auto 0;font-size:12px;color:var(--soft);opacity:.7;text-decoration:underline;background:none;padding:4px}
 .sbtn.more{padding:7px 10px;letter-spacing:1px}
+.gate h1{margin:4px 0 6px}
+.gate .rules{margin:0 0 8px}
+.scam1{margin:0 0 6px;font-size:14px;color:var(--warn);font-weight:700}
+.more-rules{margin:0 0 10px;font-size:14px;color:var(--soft)}
+.more-rules summary{cursor:pointer;text-decoration:underline;padding:4px 0}
+.gate .check{margin:6px 0 10px}
+.inapp{position:relative;background:#fff8e6;border:1px solid #ecd9a6;border-radius:16px;padding:12px 40px 12px 14px;margin:0 0 12px;font-size:14px;line-height:1.5}
+.inapp b{display:block;margin-bottom:2px}
+.inapp span{display:block;color:var(--soft)}
+.inapp-copy{margin-top:8px;font-size:13.5px;font-weight:700;padding:6px 14px;border-radius:999px;background:var(--accent);color:#fff}
+.inapp-x{position:absolute;top:6px;right:8px;background:none;font-size:16px;color:var(--soft);padding:6px}
 .qcats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qcats .btn{margin:0}
 .qcard{align-self:center;width:min(92%,420px);background:var(--surface);border:1.5px dashed var(--accent);border-radius:18px;padding:12px 16px;text-align:center}
 .qcard small{display:block;font-size:12px;color:var(--soft);font-weight:700}
@@ -131,30 +142,34 @@ textarea{resize:none}
 <!-- 1. 入口：滿 18 歲＋規則＋防詐 -->
 <main id="s-gate" class="wrap">
   <div class="brand"><div class="logo"><svg class="logo-svg" viewBox="28 12 491 256" role="img" aria-label="LEStalk"><g fill="none" stroke-width="11.6"><path d="M48,128 A104,104 0 0 1 256,128" stroke="#e8504a"/><path d="M59,128 A93,93 0 0 1 245,128" stroke="#f39a3c"/><path d="M70,128 A82,82 0 0 1 234,128" stroke="#f4cf47"/><path d="M81,128 A71,71 0 0 1 223,128" stroke="#5bb36a"/><path d="M92,128 A60,60 0 0 1 212,128" stroke="#4a90d9"/><path d="M103,128 A49,49 0 0 1 201,128" stroke="#8a5cc7"/></g><path fill="#211f1c" d="M46.0 225.0H108.875V204.625H71.25V131.875H46.0Z M116.375 225.0H183.25V204.625H141.625V187.875H180.0V168.0H141.625V152.25H183.5V131.875H116.375Z M230.6875 226.125C254.25 226.125 268.4375 215.9375 268.4375 197.5C268.4375 183.375 259.875 173.375 239.3125 169.0L231.6875 167.375C222.875 165.5 219.1875 162.9375 219.1875 158.5C219.1875 154.375 222.625 151.375 230.4375 151.375C238.625 151.375 242.5 154.9375 242.9375 161.0H267.1875C267.0625 142.75 253.0 130.625 230.4375 130.625C208.3125 130.625 192.8125 142.5625 192.8125 160.25C192.8125 174.8125 202.875 183.0 219.3125 186.5L228.6875 188.5C239.0 190.6875 242.6875 193.3125 242.6875 197.5C242.6875 202.125 238.375 205.375 230.3125 205.375C220.5625 205.375 214.875 200.8125 214.4375 192.25H190.4375C190.5625 215.625 206.375 226.125 230.6875 226.125Z"/><path fill="#3c6e63" d="M317.3125 155.125H305.3125V138.5H280.1875V155.125H271.3125V173.375H280.1875V204.875C280.1875 218.8125 288.1875 226.0625 303.875 226.0625C308.375 226.0625 313.4375 225.625 319.1875 224.0625L316.1875 206.125C315.25 206.4375 311.5625 206.9375 310.0625 206.9375C306.75 206.9375 305.3125 205.5 305.3125 202.5625V173.375H317.3125Z M345.0625 226.125C354.125 226.125 360.9375 223.0 365.1875 215.125H365.6875V225.0H389.1875V177.125C389.1875 164.25 376.4375 154.25 356.5625 154.25C336.9375 154.25 326.25 163.8125 324.3125 175.5L346.9375 177.75C347.75 173.5 351.4375 171.5 356.1875 171.5C361.0 171.5 364.0625 173.5625 364.0625 177.125V177.375C364.0625 181.4375 359.625 182.6875 347.9375 183.5C333.5 184.5625 322.3125 190.4375 322.3125 205.75C322.3125 219.625 331.625 226.125 345.0625 226.125ZM353.1875 210.25C348.9375 210.25 345.9375 208.1875 345.9375 204.25C345.9375 200.6875 348.4375 197.9375 354.3125 197.0C358.25 196.375 361.625 195.5625 364.3125 194.5V200.25C364.3125 206.625 358.875 210.25 353.1875 210.25Z M425.0625 131.875H399.9375V225.0H425.0625Z M435.8125 225.0H460.9375V205.125L464.6875 200.375L478.9375 225.0H507.5625L483.1875 185.75L506.9375 155.125H478.6875L461.8125 178.625H460.9375V131.875H435.8125Z"/></svg></div><div class="online" id="online1"><i></i>連線中…</div></div>
-  <div class="card">
+  <div class="inapp hide" id="inapp">
+    <button type="button" class="inapp-x" id="inapp-x" aria-label="關閉">✕</button>
+    <b>用 Threads 打開可能會卡住或閃退</b>
+    <span>建議按右上角「⋯」→「在瀏覽器開啟」，用 Safari 或 Chrome 會更順。</span>
+    <button type="button" class="inapp-copy" id="inapp-copy">複製網址</button>
+  </div>
+  <div class="card gate">
     <p class="muted" style="margin:0">女同人格 × 測驗小站</p>
     <h1>女生的匿名聊天室</h1>
-    <p style="margin:0">給女同志、雙性戀、酷兒和還在探索的女生。不用註冊，填一張小卡就能開聊，聊完訊息就消失。</p>
-  </div>
-  <div class="card">
-    <h2>聊天守則</h2>
+    <p style="margin:0 0 12px">不用註冊，填張小卡就能開聊，聊完訊息就消失。</p>
     <ol class="rules">
       <li>僅限滿 18 歲。</li>
-      <li>尊重每一個人，不騷擾、不歧視、不傳色情內容。</li>
-      <li>不能傳圖片；有些字詞會被擋下。</li>
-      <li>聊得來可以交換聯絡方式，但小卡上不能放。</li>
-      <li>遇到不舒服的人，按「檢舉」：被 5 個不同的人檢舉，就不能再進來。</li>
-      <li>聊天結束後訊息會刪除，我們不保存對話。</li>
+      <li>尊重彼此，不騷擾、不歧視、不傳色情。</li>
+      <li>被 5 個不同的人檢舉，就不能再進來。</li>
     </ol>
+    <p class="scam1">⚠️ 提到匯款、投資、點數的，幾乎都是詐騙。</p>
+    <details class="more-rules"><summary>看完整守則</summary>
+      <ol class="rules">
+        <li>不能傳圖片；有些字詞會被擋下。</li>
+        <li>聊得來可以交換聯絡方式，但小卡上不能放。</li>
+        <li>聊天結束後訊息會刪除，我們不保存對話。</li>
+        <li>不要匯款、不要給身分證或銀行帳戶、不要點陌生連結；說要投資、借錢、買點數、代購、高薪兼職的，幾乎都是詐騙。</li>
+        <li>剛認識就急著要妳加 LINE、IG 的，也要多留意。</li>
+      </ol>
+    </details>
+    <label class="check"><input type="checkbox" id="ok18"> <span>我已滿 18 歲，也同意遵守聊天守則</span></label>
+    <button class="btn" id="go1" disabled>開始</button>
   </div>
-  <div class="scam">
-    <b>⚠️ 小心詐騙</b><br>
-    不要匯款、不要給身分證或銀行帳戶、不要點陌生連結。<br>
-    說要<b>投資、借錢、買點數、代購、高薪兼職</b>的，幾乎都是詐騙。<br>
-    剛認識就急著要妳加 LINE、IG 的，也要多留意。
-  </div>
-  <label class="check"><input type="checkbox" id="ok18"> <span>我已滿 18 歲，也同意遵守聊天守則</span></label>
-  <button class="btn" id="go1" disabled>開始</button>
   <button type="button" class="fb-link" data-fb="1">回報問題</button>
 </main>
 
@@ -276,7 +291,7 @@ function initFirebase(){
     uid = u.uid;
     db.ref(".info/connected").on("value", c => { if (c.val() === true) { connected = true; setPresence(presence, true); } else connected = false; }); // 斷線重連後重新算在線
     db.ref("online").on("value", s => {
-      const all = s.val() || {}; const n = Object.keys(all).length;
+      const all = s.val() || {}; const n = Object.values(all).filter(v => typeof v === "string").length; // 舊版網頁（true）不算
       const busy = Object.values(all).filter(v => v === "w" || v === "c").length;
       ["online1","online2"].forEach(id => $(id).innerHTML = "<i></i>" + n + " 人在線" + (busy ? "・" + busy + " 人在聊" : "")); $("wait-s").textContent = "目前有 " + n + " 人在線"; });
     if (await isBanned()) show("s-banned");
@@ -366,6 +381,15 @@ async function findMatch(){
 }
 $("cancel").addEventListener("click", async () => { cleanup(); setPresence("b"); await db.ref("queue/" + uid).remove(); show("s-profile"); });
 
+// ---------- Threads 內建瀏覽器提示 ----------
+if (/Barcelona/i.test(navigator.userAgent) && !store.get("les_inapp_x", false)) $("inapp").classList.remove("hide");
+$("inapp-x").addEventListener("click", () => { $("inapp").classList.add("hide"); store.set("les_inapp_x", true); });
+$("inapp-copy").addEventListener("click", async () => {
+  const url = location.origin + location.pathname;
+  try { await navigator.clipboard.writeText(url); $("inapp-copy").textContent = "✓ 已複製，貼到瀏覽器打開"; }
+  catch(e) { prompt("長按複製這個網址，貼到 Safari 或 Chrome：", url); }
+});
+
 // ---------- 在線人數：閒置的人不算 ----------
 let presence = "b", connected = false, idleOff = false, lastActive = Date.now(), hiddenAt = 0;
 function setPresence(st, force){
@@ -382,7 +406,7 @@ function markActive(){
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") hiddenAt = Date.now(); else { hiddenAt = 0; markActive(); } });
 setInterval(() => {
   if (!db || !uid || idleOff || presence !== "b") return; // 等配對、聊天中的人一律算在線
-  const idle = Date.now() - lastActive > 10 * 60000 || (hiddenAt && Date.now() - hiddenAt > 3 * 60000);
+  const idle = Date.now() - lastActive > 5 * 60000 || (hiddenAt && Date.now() - hiddenAt > 3 * 60000);
   if (idle) { idleOff = true; db.ref("online/" + uid).remove().catch(() => {}); }
 }, 30000);
 
@@ -396,9 +420,19 @@ if (window.visualViewport) { visualViewport.addEventListener("resize", fitChat);
 $("text").addEventListener("focus", () => { setTimeout(fitChat, 50); setTimeout(fitChat, 350); });
 $("text").addEventListener("blur", () => setTimeout(() => { $("chat").style.top = "0px"; fitChat(); }, 100));
 
+// ---------- 聊天統計（只記時間、則數、結束方式，不記內容） ----------
+let chatStart = 0, msgCount = 0, chatLogged = true, chatRoom = "";
+function logChat(reason){
+  if (chatLogged || !chatRoom || !window.LES.FEEDBACK_URL) return; chatLogged = true;
+  const body = JSON.stringify({ kind: "chat", room: chatRoom, start: chatStart, mins: Math.round((Date.now() - chatStart) / 6000) / 10, msgs: msgCount, end: reason });
+  try { fetch(window.LES.FEEDBACK_URL, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body }); } catch(e){}
+}
+window.addEventListener("pagehide", () => { if (roomId) logChat("關閉網頁"); });
+
 // ---------- 聊天 ----------
 function openRoom(id){
   cleanup(); roomId = id; setPresence("c");
+  chatStart = Date.now(); msgCount = 0; chatLogged = false; chatRoom = id;
   const room = db.ref("rooms/" + id);
   // 不再「一斷線就刪聊天室」：手機切 App、鎖螢幕、網路閃一下都會斷線，改成先標記「斷線」，60 秒內回來就繼續聊
   $("msgs").innerHTML = ""; show("chat"); contactTipShown = false;
@@ -416,8 +450,11 @@ function openRoom(id){
   });
   const msgs = room.child("messages");
   lastIncoming = ""; peerRead = ""; $("typing").innerHTML = "";
-  const add = msgs.on("child_added", s => { const v = s.val(); if (v) { bubble(v, s.key); if (v.u !== uid) { lastIncoming = s.key; markRead(); } } });
+  const add = msgs.on("child_added", s => { const v = s.val(); if (v) { msgCount++; bubble(v, s.key); if (v.u !== uid) { lastIncoming = s.key; markRead(); } } });
   // 輸入中：對方在打字時顯示「正在輸入…」
+  room.child("hb").set(TS).catch(() => {});
+  const hbTimer = setInterval(() => { if (roomId === id) room.child("hb").set(TS).catch(() => {}); }, 120000); // 每 2 分鐘報一次「還有人在」
+  offs.push(() => clearInterval(hbTimer));
   const myTyping = room.child("typing/" + uid); myTyping.onDisconnect().remove();
   const typ = room.child("typing").on("value", s => {
     const t = s.val() || {}; const on = Object.keys(t).some(k => k !== uid && t[k]);
@@ -437,7 +474,7 @@ function openRoom(id){
     clearTimeout(awayTimer); clearTimeout(offTimer);
     if (v === "off") {
       peerSeen = true; wasAway = true; $("peer-status").className = "pstat away"; $("peer-status").textContent = "📶 連線中斷，等她回來…";
-      offTimer = setTimeout(() => { if (roomId === id) { db.ref("rooms/" + id).remove().catch(() => {}); ended(); } }, 60000);
+      offTimer = setTimeout(() => { if (roomId === id) { db.ref("rooms/" + id).remove().catch(() => {}); ended("對方斷線"); } }, 60000);
     } else if (v === "here") {
       peerSeen = true; $("peer-status").className = "pstat"; $("peer-status").textContent = "● 在線";
       if (wasAway) sys(callName(peer) + " 回來了"); wasAway = false;
@@ -496,8 +533,9 @@ function setTyping(on){
   (on ? r.set(true) : r.remove()).catch(() => {});
 }
 function sys(t, warn){ const el = document.createElement("div"); el.className = "sys" + (warn ? " w" : ""); el.textContent = t; $("msgs").appendChild(el); $("msgs").scrollTop = $("msgs").scrollHeight; }
-function ended(){
+function ended(reason){
   if (!roomId) return;
+  logChat(reason || "對方離開");
   cleanup(); roomId = null; setPresence("b");
   $("typing").innerHTML = "";
   $("peer-status").className = "pstat gone"; $("peer-status").textContent = "已離開";
@@ -508,7 +546,8 @@ function ended(){
   $("b-next").textContent = "找下一位";
 }
 function cleanup(){ offs.forEach(f => { try { f(); } catch(e){} }); offs = []; }
-async function leave(){
+async function leave(reason){
+  if (roomId) logChat(reason || "按離開");
   const id = roomId; cleanup(); roomId = null; setPresence("b");
   if (id) {
     // 先告訴對方「我離開了」，等一下下再刪掉聊天室，對方才收得到提示
@@ -536,7 +575,7 @@ $("text").addEventListener("input", e => {
   if (!typingOn && e.target.value.trim()) { typingOn = true; setTyping(true); }
   clearTimeout(typingTimer); typingTimer = setTimeout(() => { typingOn = false; setTyping(false); }, 3000);
 });
-$("b-next").addEventListener("click", async () => { await leave(); findMatch(); });
+$("b-next").addEventListener("click", async () => { await leave("換人"); findMatch(); });
 $("b-rematch").addEventListener("click", async () => { await leave(); findMatch(); });
 $("b-leave").addEventListener("click", () => confirmBox("確定要離開嗎？", "離開後這段對話會被刪除。", "離開", async () => { await leave(); show("s-profile"); }));
 $("b-report").addEventListener("click", () => {
@@ -550,7 +589,7 @@ $("b-report").addEventListener("click", () => {
       const target = peerUid;
       blocked.add(target); store.set("les_blocked", [...blocked]);
       try { await db.ref("reports/" + target + "/" + uid).set({ r: b.dataset.r, ts: TS }); } catch(err){}
-      closeSheet(); await leave(); sys("已經檢舉並離開，謝謝妳讓這裡更安全 🤍"); findMatch();
+      closeSheet(); await leave("檢舉"); sys("已經檢舉並離開，謝謝妳讓這裡更安全 🤍"); findMatch();
     } else closeSheet();
   };
 });
