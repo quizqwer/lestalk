@@ -80,7 +80,7 @@ textarea{resize:none}
 @keyframes b{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* 聊天 */
-#chat{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#chat{position:fixed;top:0;left:0;right:0;height:100%;height:100dvh;display:flex;flex-direction:column;background:var(--bg);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .chat-top{background:var(--surface);border-bottom:1px solid var(--line);padding:10px 14px}
 .chat-top .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
 .peer-name{font-weight:900}
@@ -103,7 +103,7 @@ textarea{resize:none}
 .typing{font-size:12.5px;color:var(--soft);padding:0 16px 6px;min-height:20px}
 .typing i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--soft);margin-left:3px;animation:b 1.2s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
 .composer{display:flex;gap:8px;padding:10px 12px;background:var(--surface);border-top:1px solid var(--line)}
-.composer textarea{min-height:44px;max-height:120px;border-radius:22px;padding:10px 16px}
+.composer textarea{font-size:16px;min-height:44px;max-height:120px;border-radius:22px;padding:10px 16px}
 .send{flex:none;width:52px;border-radius:50%;background:var(--accent);color:#fff;font-weight:900}
 .qbtn{flex:none;width:46px;height:46px;align-self:flex-end;border-radius:50%;background:var(--pale);font-size:22px;line-height:1}
 .qbtn.pulse{animation:qp 1.6s ease-in-out 3}
@@ -272,7 +272,8 @@ function initFirebase(){
   firebase.auth().onAuthStateChanged(async u => {
     if (!u) return;
     uid = u.uid;
-    const onl = db.ref("online/" + uid); onl.onDisconnect().remove(); onl.set(true);
+    const onl = db.ref("online/" + uid);
+    db.ref(".info/connected").on("value", c => { if (c.val() === true) { onl.onDisconnect().remove(); onl.set(true); } }); // 斷線重連後重新算在線
     db.ref("online").on("value", s => { const n = s.numChildren(); ["online1","online2"].forEach(id => $(id).innerHTML = "<i></i>" + n + " 人在線"); $("wait-s").textContent = "目前有 " + n + " 人在線"; });
     if (await isBanned()) show("s-banned");
   });
@@ -361,11 +362,21 @@ async function findMatch(){
 }
 $("cancel").addEventListener("click", async () => { cleanup(); await db.ref("queue/" + uid).remove(); show("s-profile"); });
 
+// ---------- 手機鍵盤：聊天室縮到鍵盤上面，輸入框和最新訊息都看得到 ----------
+function fitChat(){
+  const vv = window.visualViewport; if (!vv || $("chat").classList.contains("hide")) return;
+  $("chat").style.height = vv.height + "px"; $("chat").style.top = vv.offsetTop + "px";
+  $("msgs").scrollTop = $("msgs").scrollHeight;
+}
+if (window.visualViewport) { visualViewport.addEventListener("resize", fitChat); visualViewport.addEventListener("scroll", fitChat); }
+$("text").addEventListener("focus", () => { setTimeout(fitChat, 50); setTimeout(fitChat, 350); });
+$("text").addEventListener("blur", () => setTimeout(() => { $("chat").style.top = "0px"; fitChat(); }, 100));
+
 // ---------- 聊天 ----------
 function openRoom(id){
   cleanup(); roomId = id;
   const room = db.ref("rooms/" + id);
-  room.onDisconnect().remove(); // 關掉頁面＝離開，整個聊天室連同訊息一起刪掉
+  // 不再「一斷線就刪聊天室」：手機切 App、鎖螢幕、網路閃一下都會斷線，改成先標記「斷線」，60 秒內回來就繼續聊
   $("msgs").innerHTML = ""; show("chat"); contactTipShown = false;
   $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人"; $("endbar").classList.add("hide"); $("composer").classList.remove("hide");
   room.once("value", s => {
@@ -389,12 +400,21 @@ function openRoom(id){
     $("typing").innerHTML = on ? esc(callName(peer)) + " 正在輸入<i></i><i></i><i></i>" : "";
   });
   // 對方狀態：在聊天室／切到別的 App／離開
-  const myState = room.child("state/" + uid); myState.onDisconnect().set("left"); myState.set(document.visibilityState === "visible" ? "here" : "away");
+  const myState = room.child("state/" + uid); myState.onDisconnect().set("off"); myState.set(document.visibilityState === "visible" ? "here" : "away");
+  // 重新連上網路時，告訴對方「我回來了」
+  const conn = db.ref(".info/connected").on("value", s => {
+    if (s.val() === true && roomId === id) { myState.onDisconnect().set("off"); myState.set(document.visibilityState === "visible" ? "here" : "away").catch(() => {}); }
+  });
+  offs.push(() => db.ref(".info/connected").off("value", conn));
+  let offTimer = null;
   let peerSeen = false, awayTimer = null, wasAway = false;
   const st = room.child("state").on("value", s => {
     const all = s.val() || {}; const v = Object.keys(all).filter(k => k !== uid).map(k => all[k])[0];
-    clearTimeout(awayTimer);
-    if (v === "here") {
+    clearTimeout(awayTimer); clearTimeout(offTimer);
+    if (v === "off") {
+      peerSeen = true; wasAway = true; $("peer-status").className = "pstat away"; $("peer-status").textContent = "📶 連線中斷，等她回來…";
+      offTimer = setTimeout(() => { if (roomId === id) { db.ref("rooms/" + id).remove().catch(() => {}); ended(); } }, 60000);
+    } else if (v === "here") {
       peerSeen = true; $("peer-status").className = "pstat"; $("peer-status").textContent = "● 在線";
       if (wasAway) sys(callName(peer) + " 回來了"); wasAway = false;
     } else if (v === "away") {
@@ -402,13 +422,13 @@ function openRoom(id){
       awayTimer = setTimeout(() => sys(callName(peer) + " 已經離開畫面 2 分鐘了，可能在忙。想找別人聊可以按「換人」。"), 120000);
     } else if (v === "left" || peerSeen) { ended(); }
   }, () => ended());   // 聊天室被刪掉（對方離開）時會讀不到 → 當作對方離開
-  offs.push(() => room.child("state").off("value", st), () => clearTimeout(awayTimer), () => myState.onDisconnect().cancel());
+  offs.push(() => room.child("state").off("value", st), () => clearTimeout(awayTimer), () => clearTimeout(offTimer), () => myState.onDisconnect().cancel());
   // 已讀：對方看過哪一則
   const rd = room.child("read").on("value", s => { const r = s.val() || {}; peerRead = Object.keys(r).filter(k => k !== uid).map(k => r[k])[0] || ""; updateSeen(); });
   offs.push(() => room.child("typing").off("value", typ), () => room.child("read").off("value", rd), () => myTyping.onDisconnect().cancel());
   const gone = room.child("members").on("value", s => { if (!s.exists() && roomId === id) ended(); }, () => { if (roomId === id) ended(); });
-  offs.push(() => msgs.off("child_added", add), () => room.child("members").off("value", gone), () => room.onDisconnect().cancel());
-  setTimeout(() => $("text").focus(), 100);
+  offs.push(() => msgs.off("child_added", add), () => room.child("members").off("value", gone));
+  setTimeout(fitChat, 50);
 }
 let contactTipShown = false;
 function bubble(v, key){
