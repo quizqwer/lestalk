@@ -193,8 +193,11 @@ textarea{resize:none}
   <div class="card wait">
     <h2 id="wait-t">正在幫妳找聊天對象</h2>
     <div class="dots"><i></i><i></i><i></i></div>
-    <p class="muted" id="wait-s">目前有 — 人在線</p>
-    <p class="muted hide" id="wait-long" style="margin-top:12px">等比較久了嗎？條件放寬一點（例如類型、年紀改成不限），會比較快配到。</p>
+    <p class="muted"><span id="wait-s">目前有 — 人在線</span><span id="wait-q"></span></p>
+    <div class="hide" id="wait-long" style="margin-top:12px">
+      <p class="muted">等比較久了嗎？現在在線的人可能不太符合妳選的條件，放寬一點會比較快配到。</p>
+      <button class="btn" id="relax" style="margin-top:10px">放寬條件，誰都可以聊</button>
+    </div>
     <button class="btn ghost" id="cancel" style="margin-top:14px">回去改條件</button>
   </div>
   <div class="scam"><b>⚠️ 提醒</b>：聊天中提到匯款、投資、點數、借錢的，請直接檢舉。</div>
@@ -324,36 +327,63 @@ $("go2").addEventListener("click", () => {
 const fits = (a, aw, b) => (!(aw.ages || []).length || aw.ages.includes(b.age)) &&
   (!(aw.types || []).length || (b.ids || []).some(x => aw.types.includes(x))) &&
   (!aw.near || a.region === b.region);
-async function findMatch(){
-  if (!db || !uid) return alertBox2("聊天室還在連線中", "等幾秒再按一次喔～如果一直進不去，請重新整理頁面，或換個網路（Wi-Fi／行動網路）試試看。");
-  if (await isBanned()) return show("s-banned");
-  show("s-wait"); $("wait-t").textContent = "正在幫妳找聊天對象";
-  $("wait-long").classList.add("hide"); clearTimeout(window._lt); window._lt = setTimeout(() => $("wait-long").classList.remove("hide"), 30000);
-  const snap = await db.ref("queue").orderByChild("ts").limitToFirst(60).once("value");
+// 從等待區找一個合適的人配對。myTs 有值＝我自己也在等待區（只主動找比我早來的人，避免兩邊同時互配）
+async function scanAndClaim(myTs){
+  const snap = await db.ref("queue").orderByChild("ts").limitToFirst(100).once("value");
   const list = []; snap.forEach(c => { list.push([c.key, c.val()]); });
+  $("wait-q").textContent = "・" + Math.max(list.length, 1) + " 人在等配對";
   for (const [k, v] of list) {
-    if (k === uid || !v || blocked.has(k) || recent.includes(k)) continue;
-    if (!fits(me, want, v.p) || !fits(v.p, v.w, me)) continue;
-    // 搶先把對方從等待區拿走，搶到的人才建立聊天室（避免兩個人同時配到同一個）
-    let r;
-    try { r = await db.ref("queue/" + k + "/claimedBy").transaction(cur => cur ? undefined : uid); } catch(err) { continue; }
-    if (!r.committed || r.snapshot.val() !== uid) continue;
+    if (k === uid || !v || !v.p || v.claimedBy || blocked.has(k) || recent.includes(k)) continue;
+    if (myTs && !(v.ts < myTs || (v.ts === myTs && k < uid))) continue;
+    if (!fits(me, want, v.p) || !fits(v.p, v.w || {}, me)) continue;
+    if (myTs) { // 先把自己鎖住，免得同一時間被別人配走
+      let mine = null; try { mine = await db.ref("queue/" + uid + "/claimedBy").transaction(cur => cur ? undefined : uid); } catch(e){}
+      if (!mine || !mine.committed) return false; // 已經有人在配我了，等她就好
+    }
+    let r = null; try { r = await db.ref("queue/" + k + "/claimedBy").transaction(cur => cur ? undefined : uid); } catch(err) {}
+    if (!r || !r.committed || r.snapshot.val() !== uid) {
+      if (myTs) await db.ref("queue/" + uid + "/claimedBy").remove().catch(() => {});
+      continue;
+    }
     db.ref("queue/" + k).remove();
+    if (myTs) { cleanup(); const q = db.ref("queue/" + uid); q.onDisconnect().cancel(); await q.remove().catch(() => {}); }
     const id = db.ref("rooms").push().key;
     const up = {};
     up["rooms/" + id] = { members: { [uid]: true, [k]: true }, profiles: { [uid]: me, [k]: v.p }, createdAt: TS };
     up["match/" + k] = id;
     await db.ref().update(up);
-    return openRoom(id);
+    openRoom(id);
+    return true;
   }
-  // 沒有適合的人：自己進等待區，等別人來配
+  return false;
+}
+async function findMatch(){
+  if (!db || !uid) return alertBox2("聊天室還在連線中", "等幾秒再按一次喔～如果一直進不去，請重新整理頁面，或換個網路（Wi-Fi／行動網路）試試看。");
+  if (await isBanned()) return show("s-banned");
+  show("s-wait"); $("wait-t").textContent = "正在幫妳找聊天對象";
+  $("relax").textContent = "放寬條件，誰都可以聊"; $("relax").disabled = false; $("wait-q").textContent = "";
+  $("wait-long").classList.add("hide"); clearTimeout(window._lt); window._lt = setTimeout(() => $("wait-long").classList.remove("hide"), 30000);
+  if (await scanAndClaim(0)) return;
+  // 沒有適合的人：自己進等待區，等別人來配；同時每 4 秒再找一次（有人跟我差不多同時進來也配得到）
   const q = db.ref("queue/" + uid);
   q.onDisconnect().remove();
   await q.set({ p: me, w: want, ts: TS });
+  const myTs = (await q.child("ts").once("value")).val() || Date.now();
   const m = db.ref("match/" + uid);
   const cb = m.on("value", s => { if (s.val()) { m.off("value", cb); m.remove(); openRoom(s.val()); } });
-  offs.push(() => m.off("value", cb));
+  let busy = false;
+  const timer = setInterval(async () => {
+    if (busy || roomId) return; busy = true;
+    try { await scanAndClaim(myTs); } catch(e){} busy = false;
+  }, 4000);
+  offs.push(() => m.off("value", cb), () => clearInterval(timer), () => clearTimeout(window._lt));
 }
+// 等太久：一鍵放寬條件（只影響這次配對）
+$("relax").addEventListener("click", () => {
+  want = { ages: [], types: [], near: false };
+  if (db && uid) db.ref("queue/" + uid + "/w").set(want).catch(() => {});
+  $("relax").textContent = "✓ 已經改成誰都可以"; $("relax").disabled = true;
+});
 $("cancel").addEventListener("click", async () => { cleanup(); await db.ref("queue/" + uid).remove(); show("s-profile"); });
 
 // ---------- 聊天 ----------
