@@ -171,7 +171,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
     <label class="check"><input type="checkbox" id="ok18"> <span>我已滿 18 歲，也同意遵守聊天守則</span></label>
     <button class="btn" id="go1" disabled>開始</button>
   </div>
-  <button type="button" class="fb-link" data-fb="1">回報問題</button>
+  <button type="button" class="fb-link" data-fb="1">回報給站長</button>
 </main>
 
 <!-- 2. 填小卡 -->
@@ -193,7 +193,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
     <div class="hint">不要寫 LINE、IG、電話這類聯絡方式。</div>
   </div>
   <button class="btn" id="go2">開始配對</button>
-  <button type="button" class="fb-link" data-fb="1">回報問題</button>
+  <button type="button" class="fb-link" data-fb="1">回報給站長</button>
 </main>
 
 <!-- 3. 等待配對 -->
@@ -206,7 +206,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
     <button class="btn ghost" id="cancel" style="margin-top:14px">回上一步</button>
   </div>
   <div class="scam"><b>⚠️ 提醒</b>：聊天中提到匯款、投資、點數、借錢的，請直接檢舉。</div>
-  <button type="button" class="fb-link" data-fb="1">回報問題</button>
+  <button type="button" class="fb-link" data-fb="1">回報給站長</button>
 </main>
 
 <!-- 4. 被停權 -->
@@ -215,7 +215,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
     <h2>暫時無法進入聊天室</h2>
     <p style="margin:0">這個裝置被太多人檢舉，已經不能再使用 LEStalk。如果妳覺得是誤會，可以私訊「女同人格」Threads 帳號說明。</p>
   </div>
-  <button type="button" class="fb-link" data-fb="1">回報問題</button>
+  <button type="button" class="fb-link" data-fb="1">回報給站長</button>
 </main>
 
 <!-- 5. 聊天 -->
@@ -691,15 +691,19 @@ $("b-q").addEventListener("click", () => {
 // ---------- 回報問題（只存到作者的試算表，不收帳號） ----------
 function openFeedback(){
   const cats = ["連不上／一直轉圈","配對不到人","訊息送不出去","畫面跑版","功能建議","其他"];
-  sheet("<h2>回報問題</h2><p class='muted' style='margin:0 0 6px'>遇到怪怪的地方或有想要的功能，可以寫在這裡 🙏 不會傳出妳的聊天內容，也不需要留聯絡方式。</p>" +
-    "<div class='chips' id='fb-cat'>" + cats.map((t, n) => "<label class='chip'><input type='radio' name='fbc' value='" + t + "'" + (n ? "" : " checked") + "><span>" + t + "</span></label>").join("") + "</div>" +
+  sheet("<h2>回報給站長</h2><p class='muted' style='margin:0 0 6px'>遇到怪怪的地方或有想要的功能，可以寫在這裡 🙏 不會傳出妳的聊天內容，也不需要留聯絡方式。</p>" +
+    "<div class='chips' id='fb-cat'>" + cats.map((t, n) => "<label class='chip'><input type='radio' name='fbc' value='" + t + "'><span>" + t + "</span></label>").join("") + "</div>" +
+    "<p id='fb-err' class='hide' style='color:#c0392b;font-size:13px;margin:4px 0 0'>請先選一個分類</p>" +
     "<label class='f' for='fb-t'>發生什麼事？</label><textarea id='fb-t' rows='4' maxlength='500' placeholder='例如：按了開始配對，等了 5 分鐘都沒有人'></textarea>" +
     "<button class='btn' data-send='1'>送出</button><button class='btn' data-x='1' style='background:none;color:var(--soft)'>取消</button>");
+  $("fb-cat").addEventListener("change", () => $("fb-err").classList.add("hide"));
   $("sheet").onclick = async e => {
     const b = e.target.closest("button"); if (!b) return;
     if (!b.dataset.send) return closeSheet();
+    const picked = document.querySelector("#fb-cat input:checked");
+    if (!picked) { $("fb-err").classList.remove("hide"); $("fb-cat").scrollIntoView({ block: "nearest" }); return; }
     const t = $("fb-t").value.trim(); if (!t) return $("fb-t").focus();
-    const c = (document.querySelector("#fb-cat input:checked") || {}).value || "其他";
+    const c = picked.value;
     closeSheet();
     if (Date.now() - store.get("les_fb_ts", 0) < 60000) return alertBox2("剛剛已經收到囉", "一分鐘後才能再回報一次，謝謝妳 🤍");
     const info = { c: c, t: t.slice(0, 500), page: roomId ? "聊天中" : ((document.querySelector("main:not(.hide)") || {}).id || ""), w: innerWidth + "x" + innerHeight, ua: navigator.userAgent.slice(0, 200) };
@@ -715,7 +719,7 @@ if (window.LES.FEEDBACK_URL) {
   document.querySelectorAll("[data-fb]").forEach(b => b.remove());
 }
 $("b-more").addEventListener("click", () => {
-  sheet("<h2>更多</h2><button class='btn ghost' data-m='rules'>聊天守則</button>" + (window.LES.FEEDBACK_URL ? "<button class='btn ghost' data-m='fb'>回報問題</button>" : "") + "<button class='btn' data-x='1' style='background:none;color:var(--soft)'>關閉</button>");
+  sheet("<h2>更多</h2><button class='btn ghost' data-m='rules'>聊天守則</button>" + (window.LES.FEEDBACK_URL ? "<button class='btn ghost' data-m='fb'>回報給站長</button>" : "") + "<button class='btn' data-x='1' style='background:none;color:var(--soft)'>關閉</button>");
   $("sheet").onclick = e => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.m === "fb") return openFeedback();
