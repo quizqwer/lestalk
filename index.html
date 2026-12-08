@@ -418,13 +418,22 @@ $("go2").addEventListener("click", () => {
 const fits = (a, aw = {}, b) => (!(aw.ages || []).length || aw.ages.includes(b.age)) &&
   (!aw.near || a.region === b.region);
 // 從等待區找一個合適的人配對。myTs 有值＝我自己也在等待區（只主動找比我早來的人，避免兩邊同時互配）
+// 瘦身：等配對時一直「看著」排隊名單——第一次下載整份，之後只下載有變動的那幾筆
+// （以前每 4 秒重新下載整份名單和所有人的小卡，流量很大）
+let qRef = null, qCb = null, qSnap = null;
+function watchQueue(){
+  if (qCb) return Promise.resolve();
+  qRef = db.ref("queue").orderByChild("ts").limitToFirst(100);
+  return new Promise(res => { qCb = qRef.on("value", s => { qSnap = s; res(); }, () => { qSnap = null; res(); }); setTimeout(res, 5000); });
+}
+function unwatchQueue(){ if (qCb) { try { qRef.off("value", qCb); } catch(e) {} } qCb = null; qSnap = null; }
 async function scanAndClaim(myTs){
-  const snap = await db.ref("queue").orderByChild("ts").limitToFirst(100).once("value");
+  const snap = qSnap || await db.ref("queue").orderByChild("ts").limitToFirst(100).once("value");
   const list = []; snap.forEach(c => { list.push([c.key, c.val()]); });
   if (IS_ADMIN) $("wait-q").textContent = "（管理員：現在有 " + Math.max(list.length, 1) + " 人在等配對）";
   for (const [k, v] of list) {
     // 先避開最近聊過的人；等超過 15 秒都沒有別人，就允許配到最近聊過的人（總比一直轉圈好）
-    if (k === uid || !v || !v.p || v.claimedBy || blocked.has(k) || (recent.includes(k) && Date.now() - waitStarted < 15000)) continue;
+    if (k === uid || !v || !v.p || v.claimedBy || v.h || blocked.has(k) || (recent.includes(k) && Date.now() - waitStarted < 15000)) continue;
     if (myTs && !(v.ts < myTs || (v.ts === myTs && k < uid))) continue;
     if (!fits(me, want, v.p) || !fits(v.p, v.w || {}, me)) continue;
     if (myTs) { // 先把自己鎖住，免得同一時間被別人配走
@@ -459,6 +468,7 @@ async function findMatch(){
   trapBack(); show("s-wait"); $("wait-t").textContent = "正在幫妳找聊天對象"; setPresence("w"); waitStarted = Date.now();
   $("wait-q").textContent = "";
   $("wait-long").classList.add("hide"); clearTimeout(window._lt); window._lt = setTimeout(() => $("wait-long").classList.remove("hide"), 30000);
+  offs.push(unwatchQueue); await watchQueue();
   if (await scanAndClaim(0)) return;
   // 沒有適合的人：自己進等待區，等別人來配；同時每 4 秒再找一次（有人跟我差不多同時進來也配得到）
   const q = db.ref("queue/" + uid);
@@ -469,11 +479,31 @@ async function findMatch(){
   const cb = m.on("value", s => { if (s.val()) { m.off("value", cb); m.remove(); openRoom(s.val()); } });
   let busy = false;
   const timer = setInterval(async () => {
-    if (busy || roomId) return; busy = true;
+    if (busy || roomId || document.visibilityState === "hidden") return; busy = true;
     try { await scanAndClaim(myTs); } catch(e){} busy = false;
   }, 4000);
   offs.push(() => m.off("value", cb), () => clearInterval(timer), () => clearTimeout(window._lt));
 }
+// 規則：等配對時切到別的 App——馬上標記「暫時不在」（別人配不到她），超過 1 分鐘就取消排隊、讓出位子
+let waitDropped = false;
+function dropWait(){
+  if (presence !== "w" || roomId) return;
+  cleanup(); setPresence("b"); db.ref("queue/" + uid).remove().catch(() => {});
+  waitDropped = true; show("s-profile");
+  idleOff = true; db.ref("online/" + uid).remove().catch(() => {}).then(() => { if (idleOff) try { db.goOffline(); } catch(e) {} });
+}
+function askRestart(){
+  waitDropped = false;
+  sheet("<h2>要重新開始配對嗎？</h2><p class='muted' style='margin:0 0 14px'>妳剛剛離開畫面超過 1 分鐘，系統先幫妳取消排隊，把位子讓給其他人。</p><button class='btn' data-ok='1'>重新開始配對</button><button class='btn ghost' data-x='1'>先不要</button>");
+  $("sheet").onclick = e => { const b = e.target.closest("button"); if (!b) return; closeSheet(); if (b.dataset.ok) findMatch(); };
+}
+document.addEventListener("visibilitychange", () => {
+  if (!db || !uid) return;
+  if (document.visibilityState === "hidden") { if (presence === "w" && !roomId) db.ref("queue/" + uid + "/h").set(TS).catch(() => {}); return; }
+  if (presence === "w" && !roomId && awayFor() > 60000) dropWait(); // 手機在背景時計時器會停，回來時補判斷
+  else if (presence === "w") db.ref("queue/" + uid + "/h").remove().catch(() => {});
+  if (waitDropped) setTimeout(askRestart, 300);
+});
 $("cancel").addEventListener("click", async () => { cleanup(); setPresence("b"); await db.ref("queue/" + uid).remove(); show("s-profile"); });
 
 // ---------- Threads 內建瀏覽器提示 ----------
@@ -496,17 +526,38 @@ function setPresence(st, force){
 // 每分鐘回報一次「我還在」，管理員人數只算有心跳的人（手機被收到背景、沒清掉的紀錄就不會被算進去）
 setInterval(() => { if (db && uid && connected && !idleOff) db.ref("online/" + uid).update({ s: presence, t: TS }).catch(() => {}); }, 60000);
 function markActive(){
-  lastActive = Date.now();
+  lastActive = Date.now(); if (tabPaused) return;
   if (idleOff) { idleOff = false; downSince = Date.now(); try { db.goOnline(); } catch(e) {} setPresence(presence, true); }
 }
 ["pointerdown","keydown","touchstart","scroll"].forEach(ev => window.addEventListener(ev, markActive, { passive: true }));
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") hiddenAt = Date.now(); else { hiddenAt = 0; markActive(); } });
+let lastAwayMs = 0, lastAwayAt = 0;
+// 現在離開畫面多久；剛回到畫面的 30 秒內，回傳剛剛離開了多久
+const awayFor = () => hiddenAt ? Date.now() - hiddenAt : (Date.now() - lastAwayAt < 30000 ? lastAwayMs : 0);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") hiddenAt = Date.now(); else { if (hiddenAt) { lastAwayMs = Date.now() - hiddenAt; lastAwayAt = Date.now(); } hiddenAt = 0; markActive(); } }, true);
+setInterval(() => { if (db && uid && presence === "w" && !roomId && hiddenAt && Date.now() - hiddenAt > 60000) dropWait(); }, 5000);
 setInterval(() => {
   if (!db || !uid || idleOff || presence !== "b") return; // 等配對、聊天中的人一律算在線
   const idle = Date.now() - lastActive > 5 * 60000 || (hiddenAt && Date.now() - hiddenAt > 3 * 60000);
   // 閒置就真的斷線，把免費方案的 100 個連線名額讓給別人；一動就自動接回來
   if (idle) { idleOff = true; db.ref("online/" + uid).remove().catch(() => {}).then(() => { if (idleOff) try { db.goOffline(); } catch(e) {} }); }
 }, 30000);
+// 規則：同一個瀏覽器開了新的 LEStalk 分頁 → 舊分頁自動下線（不佔兩個位子），聊天會在新分頁接著聊
+let tabPaused = false;
+try {
+  const bc = new BroadcastChannel("lestalk-tab");
+  bc.postMessage("hi");
+  bc.onmessage = e => { if (e.data === "hi" && !tabPaused) pauseTab(); };
+} catch(e) {}
+function pauseTab(){
+  tabPaused = true; idleOff = true;
+  try { cleanup(); roomId = null; } catch(e) {}
+  if (db && uid) { try { db.ref("online/" + uid).onDisconnect().cancel(); db.ref("queue/" + uid).remove().catch(() => {}); db.goOffline(); } catch(e) {} }
+  const d = document.createElement("div"); d.id = "tabpause";
+  d.style.cssText = "position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center";
+  d.innerHTML = "<div style='font-size:40px'>🪟</div><b style='font-size:18px'>LEStalk 已經在另一個分頁打開了</b><p class='muted' style='margin:0;max-width:320px'>為了不佔兩個位子，這個分頁先暫停。聊天會在新的分頁接著聊。</p><button class='btn' style='max-width:260px'>改在這個分頁使用</button>";
+  d.querySelector("button").onclick = () => location.reload();
+  document.body.appendChild(d);
+}
 // ---------- 連不上超過 10 秒：跳提示，不要讓人一直轉圈 ----------
 let downSince = Date.now();
 setInterval(() => {
@@ -588,7 +639,8 @@ function openRoom(id){
   });
   const msgs = room.child("messages");
   lastIncoming = ""; peerRead = ""; $("typing").innerHTML = "";
-  const add = msgs.on("child_added", s => { const v = s.val(); if (v) { msgCount++; bubble(v, s.key); if (v.u !== uid) { lastIncoming = s.key; markRead(); } } });
+  lastMsgAt = Date.now();
+  const add = msgs.on("child_added", s => { const v = s.val(); if (v) { lastMsgAt = Date.now(); msgCount++; bubble(v, s.key); if (v.u !== uid) { lastIncoming = s.key; markRead(); } } });
   // 輸入中：對方在打字時顯示「正在輸入…」
   room.child("hb").set(TS).catch(() => {});
   const hbTimer = setInterval(() => { if (roomId === id) { room.child("hb").set(TS).catch(() => {}); const sv = store.get("les_room", null); if (sv && sv.id === id) store.set("les_room", { ...sv, t: Date.now() }); } }, 120000); // 每 2 分鐘報一次「還有人在」
@@ -606,9 +658,30 @@ function openRoom(id){
   });
   offs.push(() => db.ref(".info/connected").off("value", conn));
   let offTimer = null;
-  let peerSeen = false, awayTimer = null, wasAway = false;
+  let peerSeen = false, awayTimer = null, wasAway = false, peerAwayAt = 0;
+  // 規則：5 分鐘沒有任何訊息＋離開畫面也超過 5 分鐘 → 自動結束，把位子讓出來
+  const IDLE_END = 5 * 60000;
+  const idleTimer = setInterval(() => {
+    if (roomId !== id) return;
+    const now = Date.now(), quiet = now - lastMsgAt;
+    if (hiddenAt && quiet > IDLE_END && now - hiddenAt > IDLE_END) return idleEnd("self");
+    if (peerAwayAt && quiet > IDLE_END && now - peerAwayAt > IDLE_END) return idleEnd("peer");
+  }, 15000);
+  offs.push(() => clearInterval(idleTimer));
+  async function idleEnd(who){
+    if (roomId !== id) return;
+    logChat(who === "self" ? "自己離開畫面太久" : "對方離開畫面太久");
+    const target = who === "self" ? uid : peerUid;
+    cleanup(); roomId = null; setPresence("b"); store.set("les_room", null);
+    try { await db.ref("rooms/" + id + "/state/" + target).set("idle"); } catch(e){}
+    setTimeout(() => db.ref("rooms/" + id).remove().catch(() => {}), 1500);
+    idleClosed(who);
+  }
   const st = room.child("state").on("value", s => {
     const all = s.val() || {}; const v = Object.keys(all).filter(k => k !== uid).map(k => all[k])[0];
+    if (all[uid] === "idle") { cleanup(); roomId = null; setPresence("b"); store.set("les_room", null); return idleClosed("self"); }
+    if (v === "idle") { cleanup(); roomId = null; setPresence("b"); store.set("les_room", null); return idleClosed("peer"); }
+    if (v === "away") { if (!peerAwayAt) peerAwayAt = Date.now(); } else peerAwayAt = 0;
     clearTimeout(awayTimer); clearTimeout(offTimer);
     if (v === "off") {
       peerSeen = true; wasAway = true; $("peer-status").className = "pstat away"; $("peer-status").textContent = "📶 連線中斷，等她回來…";
@@ -626,11 +699,27 @@ function openRoom(id){
   // 已讀：對方看過哪一則
   const rd = room.child("read").on("value", s => { const r = s.val() || {}; peerRead = Object.keys(r).filter(k => k !== uid).map(k => r[k])[0] || ""; updateSeen(); });
   offs.push(() => room.child("typing").off("value", typ), () => room.child("read").off("value", rd), () => myTyping.onDisconnect().cancel());
-  const gone = room.child("members").on("value", s => { if (!s.exists() && roomId === id) ended(); }, () => { if (roomId === id) ended(); });
+  const goneNow = () => { if (roomId !== id) return; if (awayFor() > IDLE_END) { cleanup(); roomId = null; setPresence("b"); store.set("les_room", null); idleClosed("self"); } else ended(); };
+  const gone = room.child("members").on("value", s => { if (!s.exists()) goneNow(); }, goneNow);
   offs.push(() => msgs.off("child_added", add), () => room.child("members").off("value", gone));
   setTimeout(fitChat, 50);
 }
-let contactTipShown = false;
+let contactTipShown = false, lastMsgAt = 0;
+// 因為離開畫面太久而自動結束
+function idleClosed(who){
+  $("typing").innerHTML = ""; $("peer-status").className = "pstat gone";
+  $("text").disabled = true; $("send").disabled = true; $("composer").classList.add("hide"); $("b-next").textContent = "找下一位";
+  if (who === "self") {
+    $("peer-status").textContent = "已結束";
+    sys("妳離開畫面超過 5 分鐘，聊天已經自動結束，把位子讓給其他人 🙏", true);
+    $("end-title").textContent = "聊天已自動結束";
+  } else {
+    $("peer-status").textContent = "暫時離開";
+    sys("對方暫時離開了，超過 5 分鐘沒有回來，聊天已經結束。\n不是妳的問題，下一個會更好 💛");
+    $("end-title").innerHTML = "對方暫時離開了，<br>下一個會更好 💛";
+  }
+  $("endbar").classList.remove("hide");
+}
 function bubble(v, key){
   if (v.q) {
     const c = document.createElement("div"); c.className = "qcard";
