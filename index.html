@@ -4,10 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="light">
-<title>LEStalk｜女生的匿名聊天室</title>
-<meta name="description" content="給女同志、雙性戀與酷兒女生的匿名聊天室。不用註冊，填一張小卡就能開聊。">
-<meta property="og:title" content="LEStalk｜女生的匿名聊天室">
-<meta property="og:description" content="不用註冊，填一張小卡就能開聊。">
+<title>LEStalk｜女同志匿名聊天室・女生限定・免註冊</title>
+<meta name="description" content="給女同志、雙性戀與酷兒女生的匿名聊天室。免費、不用註冊也不用下載 App，填一張小卡就能隨機配對一對一聊天，聊完訊息就刪除。">
+<link rel="canonical" href="https://quizqwer.github.io/lestalk/">
+<link rel="sitemap" type="application/xml" href="https://quizqwer.github.io/lestalk/sitemap.xml">
+<meta property="og:title" content="LEStalk｜女同志匿名聊天室・女生限定・免註冊">
+<meta property="og:site_name" content="LEStalk">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:description" content="女同志、雙性戀與酷兒女生的匿名聊天室。免費、不用註冊，填一張小卡就能開聊，聊完訊息就刪除。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://quizqwer.github.io/lestalk/">
 <meta property="og:image" content="https://quizqwer.github.io/lestalk/assets/og.png">
@@ -17,6 +21,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "LEStalk", "alternateName": "LEStalk 女生的匿名聊天室", "url": "https://quizqwer.github.io/lestalk/", "description": "給女同志、雙性戀與酷兒女生的匿名聊天室。免費、不用註冊也不用下載 App，填一張小卡就能隨機配對一對一聊天，聊完訊息就刪除。", "applicationCategory": "SocialNetworkingApplication", "operatingSystem": "Any（手機、電腦瀏覽器）", "inLanguage": "zh-Hant", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "TWD"}, "publisher": {"@type": "Organization", "name": "女同人格 × 測驗小站", "url": "https://quizqwer.github.io/"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "LEStalk 是什麼？", "acceptedAnswer": {"@type": "Answer", "text": "LEStalk 是給女同志、雙性戀與酷兒女生的匿名聊天室。系統會隨機幫妳配對一位聊天對象，一對一聊天。"}}, {"@type": "Question", "name": "需要註冊或下載 App 嗎？", "acceptedAnswer": {"@type": "Answer", "text": "不用。用手機或電腦打開網頁，填一張小卡（暱稱、年紀、地區、自我介紹）就能開始配對。"}}, {"@type": "Question", "name": "要付費嗎？", "acceptedAnswer": {"@type": "Answer", "text": "完全免費。"}}, {"@type": "Question", "name": "聊天紀錄會被保存嗎？", "acceptedAnswer": {"@type": "Answer", "text": "不會。聊天結束後訊息就會刪除，網站不保存對話內容，也不會要妳留電話、Email 或社群帳號。"}}, {"@type": "Question", "name": "誰可以使用？", "acceptedAnswer": {"@type": "Answer", "text": "滿 18 歲的女生都可以，女同、雙性戀、酷兒，或還在探索自己的人都歡迎。"}}, {"@type": "Question", "name": "遇到騷擾或詐騙怎麼辦？", "acceptedAnswer": {"@type": "Answer", "text": "聊天中可以直接檢舉或換人，被 5 個不同的人檢舉就不能再進來。提到匯款、投資、買點數、借錢的，幾乎都是詐騙，請不要相信。"}}]}]</script>
 <script>
 /* ===== 設定區：照教學建立 Firebase 專案後，把設定貼進來 ===== */
 window.FIREBASE_CONFIG = {
@@ -120,6 +125,11 @@ textarea{resize:none}
 .gate .rules{margin:0 0 8px}
 .scam1{margin:0 0 6px;font-size:14px;color:var(--warn);font-weight:700}
 .more-rules{margin:0 0 10px;font-size:14px;color:var(--soft)}
+.faq{margin:4px 2px 10px;font-size:14px;color:var(--soft)}
+.faq h2{font-size:15px;margin:0 0 6px;color:var(--ink,inherit)}
+.faq details{border-top:1px solid var(--line);padding:9px 0}
+.faq summary{cursor:pointer;font-weight:700}
+.faq p{margin:6px 0 0;line-height:1.6}
 .more-rules summary{cursor:pointer;text-decoration:underline;padding:4px 0}
 .gate .check{margin:6px 0 10px}
 .inapp{position:relative;background:#fff8e6;border:1px solid #ecd9a6;border-radius:16px;padding:12px 40px 12px 14px;margin:0 0 12px;font-size:14px;line-height:1.5}
@@ -173,6 +183,15 @@ html.modal-open,html.modal-open body{overflow:hidden}
     <label class="check"><input type="checkbox" id="ok18"> <span>我已滿 18 歲，也同意遵守聊天守則</span></label>
     <button class="btn" id="go1" disabled>開始</button>
   </div>
+  <section class="faq" aria-labelledby="faq-h">
+    <h2 id="faq-h">常見問題</h2>
+    <details><summary>LEStalk 是什麼？</summary><p>LEStalk 是給女同志、雙性戀與酷兒女生的匿名聊天室。系統會隨機幫妳配對一位聊天對象，一對一聊天。</p></details>
+    <details><summary>需要註冊或下載 App 嗎？</summary><p>不用。用手機或電腦打開網頁，填一張小卡（暱稱、年紀、地區、自我介紹）就能開始配對。</p></details>
+    <details><summary>要付費嗎？</summary><p>完全免費。</p></details>
+    <details><summary>聊天紀錄會被保存嗎？</summary><p>不會。聊天結束後訊息就會刪除，網站不保存對話內容，也不會要妳留電話、Email 或社群帳號。</p></details>
+    <details><summary>誰可以使用？</summary><p>滿 18 歲的女生都可以，女同、雙性戀、酷兒，或還在探索自己的人都歡迎。</p></details>
+    <details><summary>遇到騷擾或詐騙怎麼辦？</summary><p>聊天中可以直接檢舉或換人，被 5 個不同的人檢舉就不能再進來。提到匯款、投資、買點數、借錢的，幾乎都是詐騙，請不要相信。</p></details>
+  </section>
   <button type="button" class="fb-link" data-fb="1">回報給站長</button>
 </main>
 
