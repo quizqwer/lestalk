@@ -531,7 +531,7 @@ function dropWait(){
 }
 function askRestart(){
   waitDropped = false;
-  sheet("<h2>要重新開始配對嗎？</h2><p class='muted' style='margin:0 0 14px'>妳剛剛離開畫面超過 1 分鐘，系統先幫妳取消排隊，把位子讓給其他人。</p><button class='btn' data-ok='1'>重新開始配對</button><button class='btn ghost' data-x='1'>先不要</button>");
+  sheet("<h2>要重新開始配對嗎？</h2><p class='muted' style='margin:0 0 14px'>妳剛剛離開畫面超過 1 分鐘，系統先幫妳取消排隊，免得配到人時妳不在、讓對方空等。</p><button class='btn' data-ok='1'>重新開始配對</button><button class='btn ghost' data-x='1'>先不要</button>");
   $("sheet").onclick = e => { const b = e.target.closest("button"); if (!b) return; closeSheet(); if (b.dataset.ok) findMatch(); };
 }
 document.addEventListener("visibilitychange", () => {
@@ -591,7 +591,7 @@ function pauseTab(){
   if (db && uid) { try { db.ref("online/" + uid).onDisconnect().cancel(); db.ref("queue/" + uid).remove().catch(() => {}); db.ref("qp/" + uid).remove().catch(() => {}); db.goOffline(); } catch(e) {} }
   const d = document.createElement("div"); d.id = "tabpause";
   d.style.cssText = "position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center";
-  d.innerHTML = "<div style='font-size:40px'>🪟</div><b style='font-size:18px'>LEStalk 已經在另一個分頁打開了</b><p class='muted' style='margin:0;max-width:320px'>為了不佔兩個位子，這個分頁先暫停。聊天會在新的分頁接著聊。</p><button class='btn' style='max-width:260px'>改在這個分頁使用</button>";
+  d.innerHTML = "<div style='font-size:40px'>🪟</div><b style='font-size:18px'>LEStalk 已經在另一個分頁打開了</b><p class='muted' style='margin:0;max-width:320px'>為了避免聊天錯亂，這個分頁先暫停，聊天會在新的分頁繼續。</p><button class='btn' style='max-width:260px'>改在這個分頁使用</button>";
   d.querySelector("button").onclick = () => location.reload();
   document.body.appendChild(d);
 }
@@ -695,7 +695,7 @@ function openRoom(id){
   });
   offs.push(() => db.ref(".info/connected").off("value", conn));
   let offTimer = null;
-  let peerSeen = false, awayTimer = null, wasAway = false, peerAwayAt = 0;
+  let peerSeen = false, awayTimer = null, wasAway = false, peerAwayAt = 0, offNoted = false;
   // 規則：5 分鐘沒有任何訊息＋離開畫面也超過 5 分鐘 → 自動結束，把位子讓出來
   const IDLE_END = 5 * 60000;
   const idleTimer = setInterval(() => {
@@ -721,13 +721,14 @@ function openRoom(id){
     if (v === "away") { if (!peerAwayAt) peerAwayAt = Date.now(); } else peerAwayAt = 0;
     clearTimeout(awayTimer); clearTimeout(offTimer);
     if (v === "off") {
-      peerSeen = true; wasAway = true; $("peer-status").className = "pstat away"; $("peer-status").textContent = "📶 連線中斷，等她回來…";
+      peerSeen = true; wasAway = true; $("peer-status").className = "pstat away"; $("peer-status").textContent = "🌙 她暫時離開了…";
+      if (!offNoted) { offNoted = true; sys(callName(peer) + " 暫時離開了，3 分鐘內回來就能繼續聊 🌙"); }
       offTimer = setTimeout(() => { if (roomId === id) { db.ref("rooms/" + id).remove().catch(() => {}); ended("對方斷線"); } }, 180000);
     } else if (v === "here") {
       peerSeen = true; $("peer-status").className = "pstat"; $("peer-status").textContent = "● 在線";
-      if (wasAway) sys(callName(peer) + " 回來了"); wasAway = false;
+      if (wasAway) sys(callName(peer) + " 回來了"); wasAway = false; offNoted = false;
     } else if (v === "away") {
-      peerSeen = true; wasAway = true; $("peer-status").className = "pstat away"; $("peer-status").textContent = "🌙 暫時離開畫面";
+      peerSeen = true; wasAway = true; $("peer-status").className = "pstat away"; $("peer-status").textContent = "🌙 她暫時離開了…";
       awayTimer = setTimeout(() => sys(callName(peer) + " 已經離開畫面 2 分鐘了，可能在忙。想找別人聊可以按「換人」。"), 120000);
     } else if (v === "skip") { ended("對方換人", true);
     } else if (v === "left" || peerSeen) { ended(); }
@@ -748,7 +749,7 @@ function idleClosed(who){
   $("text").disabled = true; $("send").disabled = true; $("composer").classList.add("hide"); $("b-next").textContent = "找下一位";
   if (who === "self") {
     $("peer-status").textContent = "已結束";
-    sys("妳離開畫面超過 5 分鐘，聊天已經自動結束，把位子讓給其他人 🙏", true);
+    sys("妳離開畫面超過 5 分鐘，聊天已經自動結束，免得對方一直空等 🙏", true);
     $("end-title").textContent = "聊天已自動結束";
   } else {
     $("peer-status").textContent = "暫時離開";
