@@ -722,7 +722,6 @@ function openRoom(id){
     clearTimeout(awayTimer); clearTimeout(offTimer);
     if (v === "off") {
       peerSeen = true; wasAway = true; $("peer-status").className = "pstat away"; $("peer-status").textContent = "🌙 她暫時離開了…";
-      if (!offNoted) { offNoted = true; sys(callName(peer) + " 暫時離開了，3 分鐘內回來就能繼續聊 🌙"); }
       offTimer = setTimeout(() => { if (roomId === id) { db.ref("rooms/" + id).remove().catch(() => {}); ended("對方斷線"); } }, 180000);
     } else if (v === "here") {
       peerSeen = true; $("peer-status").className = "pstat"; $("peer-status").textContent = "● 在線";
