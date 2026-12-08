@@ -49,6 +49,7 @@ input,select,textarea{color:#211f1c;-webkit-text-fill-color:#211f1c;background-c
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .hide{display:none!important}
+.netwarn{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;max-width:520px;margin:0 auto;background:#fff4e5;color:#7a4a00;border:1px solid #f3d19c;border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.08)}
 .wrap{max-width:560px;margin:0 auto;padding:20px 16px 40px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:22px 20px;margin-bottom:14px}
 .brand{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
@@ -139,6 +140,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
 </style>
 </head>
 <body>
+<div id="netwarn" class="netwarn hide" role="status">現在人太多了，暫時連不上 🙏<br>請過幾分鐘再試，連上後會自動恢復。也可以換個網路（Wi-Fi／行動網路）試試看。</div>
 
 <!-- 1. 入口：滿 18 歲＋規則＋防詐 -->
 <main id="s-gate" class="wrap">
@@ -428,15 +430,22 @@ function setPresence(st, force){
 }
 function markActive(){
   lastActive = Date.now();
-  if (idleOff) { idleOff = false; setPresence(presence, true); }
+  if (idleOff) { idleOff = false; downSince = Date.now(); try { db.goOnline(); } catch(e) {} setPresence(presence, true); }
 }
 ["pointerdown","keydown","touchstart","scroll"].forEach(ev => window.addEventListener(ev, markActive, { passive: true }));
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") hiddenAt = Date.now(); else { hiddenAt = 0; markActive(); } });
 setInterval(() => {
   if (!db || !uid || idleOff || presence !== "b") return; // 等配對、聊天中的人一律算在線
   const idle = Date.now() - lastActive > 5 * 60000 || (hiddenAt && Date.now() - hiddenAt > 3 * 60000);
-  if (idle) { idleOff = true; db.ref("online/" + uid).remove().catch(() => {}); }
+  // 閒置就真的斷線，把免費方案的 100 個連線名額讓給別人；一動就自動接回來
+  if (idle) { idleOff = true; db.ref("online/" + uid).remove().catch(() => {}).then(() => { if (idleOff) try { db.goOffline(); } catch(e) {} }); }
 }, 30000);
+// ---------- 連不上超過 10 秒：跳提示，不要讓人一直轉圈 ----------
+let downSince = Date.now();
+setInterval(() => {
+  if (connected || idleOff) { downSince = Date.now(); $("netwarn").classList.add("hide"); return; }
+  if (Date.now() - downSince > 10000) $("netwarn").classList.remove("hide");
+}, 2000);
 
 // ---------- 手機鍵盤：聊天室縮到鍵盤上面，輸入框和最新訊息都看得到 ----------
 let kbClosingUntil = 0;
