@@ -570,6 +570,7 @@ function openRoom(id){
     } else if (v === "away") {
       peerSeen = true; wasAway = true; $("peer-status").className = "pstat away"; $("peer-status").textContent = "🌙 暫時離開畫面";
       awayTimer = setTimeout(() => sys(callName(peer) + " 已經離開畫面 2 分鐘了，可能在忙。想找別人聊可以按「換人」。"), 120000);
+    } else if (v === "skip") { ended("對方換人", true);
     } else if (v === "left" || peerSeen) { ended(); }
   }, () => ended());   // 聊天室被刪掉（對方離開）時會讀不到 → 當作對方離開
   offs.push(() => room.child("state").off("value", st), () => clearTimeout(awayTimer), () => clearTimeout(offTimer), () => myState.onDisconnect().cancel());
@@ -622,15 +623,16 @@ function setTyping(on){
   (on ? r.set(true) : r.remove()).catch(() => {});
 }
 function sys(t, warn){ const el = document.createElement("div"); el.className = "sys" + (warn ? " w" : ""); el.textContent = t; $("msgs").appendChild(el); $("msgs").scrollTop = $("msgs").scrollHeight; }
-function ended(reason){
+function ended(reason, skipped){
   if (!roomId) return;
   logChat(reason || "對方離開");
   cleanup(); roomId = null; setPresence("b"); store.set("les_room", null);
   $("typing").innerHTML = "";
-  $("peer-status").className = "pstat gone"; $("peer-status").textContent = "已離開";
-  sys("👋 " + callName(peer) + " 已經離開聊天室了", true);
+  $("peer-status").className = "pstat gone"; $("peer-status").textContent = skipped ? "已換人" : "已離開";
+  // 被換掉時不要冷冰冰的「已離開」
+  sys(skipped ? "對方換人了，不是妳的問題，下一個會更好 💛" : "👋 " + callName(peer) + " 已經離開聊天室了", !skipped);
   $("text").disabled = true; $("send").disabled = true;
-  $("end-title").textContent = "👋 " + callName(peer) + " 已離開";
+  $("end-title").textContent = skipped ? "對方換人了，不是妳的問題，下一個會更好 💛" : "👋 " + callName(peer) + " 已離開";
   $("endbar").classList.remove("hide"); $("composer").classList.add("hide");
   $("b-next").textContent = "找下一位";
 }
@@ -640,7 +642,7 @@ async function leave(reason){
   const id = roomId; cleanup(); roomId = null; setPresence("b"); store.set("les_room", null);
   if (id) {
     // 先告訴對方「我離開了」，等一下下再刪掉聊天室，對方才收得到提示
-    try { await db.ref("rooms/" + id + "/state/" + uid).set("left"); } catch(e){}
+    try { await db.ref("rooms/" + id + "/state/" + uid).set(reason === "換人" ? "skip" : "left"); } catch(e){}
     setTimeout(() => db.ref("rooms/" + id).remove().catch(() => {}), 1500);
   }
   $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人"; $("endbar").classList.add("hide"); $("composer").classList.remove("hide");
