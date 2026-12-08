@@ -325,6 +325,9 @@ if (saved) {
 
 // ---------- Firebase ----------
 let db = null, TS = null;
+// 按下「開始配對」才連線：還在看介紹、填小卡的人不佔免費方案的 100 個位子
+let wantOnline = false;
+function goLive(){ wantOnline = true; idleOff = false; downSince = Date.now(); if (!tabPaused) try { db.goOnline(); } catch(e) {} }
 let uid = null, me = null, want = null, roomId = null, peer = null, peerUid = null, offs = [];
 let lastIncoming = "", peerRead = "", typingTimer = null;
 const blocked = new Set(store.get("les_blocked", []));
@@ -337,6 +340,9 @@ function initFirebase(){
   try {
     firebase.initializeApp(window.FIREBASE_CONFIG);
     db = firebase.database(); TS = firebase.database.ServerValue.TIMESTAMP;
+    const sv = store.get("les_room", null);
+    if (IS_ADMIN || (sv && sv.id && Date.now() - (sv.t || 0) < 15 * 60000)) wantOnline = true; // 管理員、剛剛聊到一半的人：直接連線
+    else db.goOffline();
   } catch(e) { $("online1").textContent = "聊天室暫時連不上"; return; }
   firebase.auth().signInAnonymously().catch(e => { $("online1").textContent = "連不上，請重新整理"; });
   firebase.auth().onAuthStateChanged(async u => {
@@ -347,7 +353,7 @@ function initFirebase(){
     // 網址加 ?admin 才看得到人數：只算 2 分半內有回報心跳的人，沒清掉的舊紀錄不算
     const setPill = label => ["online1","online2"].forEach(id => { $(id).innerHTML = "<i></i>" + label; if (IS_ADMIN) { $(id).style.fontSize = "11px"; $(id).style.padding = "3px 9px"; } });
     if (!IS_ADMIN) {
-      db.ref(".info/connected").on("value", c => { if (c.val() === true) setPill("聊天室開放中"); });
+      setPill("聊天室開放中");
     } else {
       let offset = 0, all = {};
       db.ref(".info/serverTimeOffset").on("value", s => { offset = s.val() || 0; });
@@ -359,6 +365,7 @@ function initFirebase(){
       db.ref("online").on("value", s => { all = s.val() || {}; draw(); });
       setInterval(draw, 30000);
     }
+    if (!wantOnline) return; // 還沒按開始配對：先不連線（開始配對時才檢查）
     if (await isBanned()) return show("s-banned");
     tryResume();
   });
@@ -460,8 +467,9 @@ async function scanAndClaim(myTs){
 async function findMatch(){
   if (!db || !uid) return alertBox2("聊天室還在連線中", "等幾秒再按一次喔～如果一直進不去，請重新整理頁面，或換個網路（Wi-Fi／行動網路）試試看。");
   // 沒連上（通常是人太多、名額滿了）：最多等 4 秒，還是連不上就跳提示，不要讓按鈕看起來壞掉
+  if (!wantOnline || idleOff) goLive();
   if (!connected) {
-    for (let i = 0; i < 20 && !connected; i++) await new Promise(r => setTimeout(r, 200));
+    for (let i = 0; i < 35 && !connected; i++) await new Promise(r => setTimeout(r, 200));
     if (!connected) return alertBox2("現在人太多了，暫時連不上 🙏", "請過幾分鐘再按一次「開始配對」，連上後就能配對。也可以換個網路（Wi-Fi／行動網路）試試看。");
   }
   if (await isBanned()) return show("s-banned");
@@ -527,7 +535,7 @@ function setPresence(st, force){
 setInterval(() => { if (db && uid && connected && !idleOff) db.ref("online/" + uid).update({ s: presence, t: TS }).catch(() => {}); }, 60000);
 function markActive(){
   lastActive = Date.now(); if (tabPaused) return;
-  if (idleOff) { idleOff = false; downSince = Date.now(); try { db.goOnline(); } catch(e) {} setPresence(presence, true); }
+  if (idleOff && wantOnline) { idleOff = false; downSince = Date.now(); try { db.goOnline(); } catch(e) {} setPresence(presence, true); }
 }
 ["pointerdown","keydown","touchstart","scroll"].forEach(ev => window.addEventListener(ev, markActive, { passive: true }));
 let lastAwayMs = 0, lastAwayAt = 0;
@@ -561,7 +569,7 @@ function pauseTab(){
 // ---------- 連不上超過 10 秒：跳提示，不要讓人一直轉圈 ----------
 let downSince = Date.now();
 setInterval(() => {
-  if (connected || idleOff) { downSince = Date.now(); $("netwarn").classList.add("hide"); return; }
+  if (connected || idleOff || !wantOnline) { downSince = Date.now(); $("netwarn").classList.add("hide"); return; }
   if (Date.now() - downSince > 10000) $("netwarn").classList.remove("hide");
 }, 2000);
 
