@@ -168,7 +168,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
 </style>
 </head>
 <body>
-<div id="netwarn" class="netwarn hide" role="status">現在人太多了，暫時連不上 🙏<br>請過幾分鐘再試，連上後會自動恢復。也可以換個網路（Wi-Fi／行動網路）試試看。</div>
+<div id="netwarn" class="netwarn hide" role="status">現在人太多了，暫時連不上 🙏<br>請過幾分鐘再試，連上後會自動恢復。</div>
 
 <!-- 1. 入口：滿 18 歲＋規則＋防詐 -->
 <main id="s-gate" class="wrap">
@@ -465,12 +465,12 @@ async function scanAndClaim(myTs){
   return false;
 }
 async function findMatch(){
-  if (!db || !uid) return alertBox2("聊天室還在連線中", "等幾秒再按一次喔～如果一直進不去，請重新整理頁面，或換個網路（Wi-Fi／行動網路）試試看。");
+  if (!db || !uid) return alertBox2("聊天室還在連線中", "等幾秒再按一次喔～如果一直進不去，請重新整理頁面試試看。");
   // 沒連上（通常是人太多、名額滿了）：最多等 4 秒，還是連不上就跳提示，不要讓按鈕看起來壞掉
   if (!wantOnline || idleOff) goLive();
   if (!connected) {
     for (let i = 0; i < 35 && !connected; i++) await new Promise(r => setTimeout(r, 200));
-    if (!connected) return alertBox2("現在人太多了，暫時連不上 🙏", "請過幾分鐘再按一次「開始配對」，連上後就能配對。也可以換個網路（Wi-Fi／行動網路）試試看。");
+    if (!connected) return alertBox2("現在人太多了，暫時連不上 🙏", "請過幾分鐘再按一次「開始配對」，連上後就能配對。");
   }
   if (await isBanned()) return show("s-banned");
   trapBack(); show("s-wait"); $("wait-t").textContent = "正在幫妳找聊天對象"; setPresence("w"); waitStarted = Date.now();
