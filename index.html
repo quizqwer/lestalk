@@ -60,6 +60,8 @@ button{cursor:pointer;border:0;background:none}
 .brand{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .logo{line-height:0}.logo-svg{height:54px;width:auto;display:block}
 .online{font-size:13px;color:var(--soft);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+.terms-row{display:flex;justify-content:flex-end;margin:14px 0 4px}
+.terms-pill{font-size:13px;color:var(--soft);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 12px;text-decoration:none}
 .online i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3fae6b;margin-right:6px}
 h1{font-size:clamp(28px,7vw,36px);line-height:1.2;margin:4px 0 10px}
 h2{font-size:19px;margin:0 0 10px}
@@ -192,8 +194,8 @@ html.modal-open,html.modal-open body{overflow:hidden}
     <details><summary>誰可以使用？</summary><p>滿 18 歲的女生都可以，女同、雙性戀、酷兒，或還在探索自己的人都歡迎。</p></details>
     <details><summary>遇到騷擾或詐騙怎麼辦？</summary><p>聊天中可以直接檢舉或換人，被 5 個不同的人檢舉就不能再進來。提到匯款、投資、買點數、借錢的，幾乎都是詐騙，請不要相信。</p></details>
   </section>
-  <a class="fb-link" href="terms.html" style="display:block;text-align:center;margin-bottom:2px">使用條款與免責聲明</a>
   <button type="button" class="fb-link" data-fb="1">回報給站長</button>
+  <div class="terms-row"><a class="terms-pill" href="terms.html">使用條款與免責聲明</a></div>
 </main>
 
 <!-- 2. 填小卡 -->
@@ -325,8 +327,8 @@ function initFirebase(){
       db.ref(".info/serverTimeOffset").on("value", s => { offset = s.val() || 0; });
       const draw = () => {
         const now = Date.now() + offset, live = Object.values(all).filter(x => x && typeof x === "object" && now - (x.t || 0) < 150000).map(x => x.s);
-        const old = Object.values(all).filter(x => typeof x !== "object").length, cnt = k => live.filter(x => x === k).length;
-        setPill("線上 " + live.length + "｜首頁 " + cnt("b") + "・配對 " + cnt("w") + "・聊天 " + cnt("c") + "（" + Math.floor(cnt("c") / 2) + " 間）" + (old ? "・舊版 " + old : ""));
+        const cnt = k => live.filter(x => x === k).length;
+        setPill("線上 " + live.length + "｜首頁 " + cnt("b") + "・配對 " + cnt("w") + "・聊天 " + cnt("c") + "（" + Math.floor(cnt("c") / 2) + " 間）");
       };
       db.ref("online").on("value", s => { all = s.val() || {}; draw(); });
       setInterval(draw, 30000);
