@@ -34,9 +34,21 @@ a{color:var(--accent)}
 details{border-top:1px solid var(--line);padding:12px 0} details:first-of-type{border-top:0}
 summary{cursor:pointer;font-weight:700;font-size:15.5px} details p{margin:8px 0 0;line-height:1.7}
 .cta{display:block;text-align:center;margin:22px 0 0;padding:14px;border-radius:999px;background:#3c6e63;color:#fff;font-weight:900;text-decoration:none}
-.site-foot{margin:26px 0 6px;text-align:center}
-.site-foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px}
-.site-foot a,.site-foot button{font:inherit;font-size:13.5px;color:var(--accent);text-decoration:none;padding:4px 2px;background:none;border:0;cursor:pointer}
+p,li,summary{text-wrap:pretty} h1,h2,h3{text-wrap:balance}
+.site-foot{margin:26px 0 6px;text-align:center;border-top:1px solid var(--line);padding-top:16px}
+.site-foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;align-items:center}
+.site-foot a,.site-foot button{font:inherit;font-size:13px;color:var(--soft);text-decoration:none;padding:2px 0;background:none;border:0;cursor:pointer}
+.site-foot nav a+a{border-left:1px solid var(--line);padding-left:14px}
+.lead{font-size:17px;color:var(--soft);margin:4px 0 0}
+.eyebrow{font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.08em;margin:0 0 4px}
+.promise{display:grid;gap:10px;margin:12px 0 4px}
+.promise div{display:grid;grid-template-columns:40px 1fr;align-items:center;column-gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.promise i{grid-row:span 2;font-style:normal;font-size:24px;text-align:center}
+.promise b{font-size:15.5px}
+.promise span{font-size:14px;color:var(--soft);line-height:1.55}
+.sec{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.sec h2{margin:0 0 6px}
+.note{background:var(--bg);border-radius:14px;padding:12px 14px;font-size:14.5px}
 .site-foot p{margin:8px 0 0;font-size:12px;color:var(--soft)}
 .site-foot p a{font-size:12px;color:var(--soft);text-decoration:underline;padding:0}
 </style>

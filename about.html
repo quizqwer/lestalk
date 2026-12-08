@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>關於我們｜LEStalk 女同匿名聊天室</title>
-<meta name="description" content="LEStalk 是「女同人格 × 測驗小站」做的免費匿名聊天室，讓女生可以安心地找人聊聊天。">
+<meta name="description" content="LEStalk 是「女同人格 × 測驗小站」做的免費女同匿名聊天室：不用註冊、不保存對話、不販售資料，讓女生可以安心地找人聊聊天。">
 <link rel="canonical" href="https://quizqwer.github.io/lestalk/about.html">
 <meta property="og:title" content="關於我們｜LEStalk 女同匿名聊天室">
-<meta property="og:description" content="LEStalk 是「女同人格 × 測驗小站」做的免費匿名聊天室，讓女生可以安心地找人聊聊天。">
+<meta property="og:description" content="LEStalk 是「女同人格 × 測驗小站」做的免費女同匿名聊天室：不用註冊、不保存對話、不販售資料，讓女生可以安心地找人聊聊天。">
 <meta property="og:url" content="https://quizqwer.github.io/lestalk/about.html">
 <meta property="og:image" content="https://quizqwer.github.io/lestalk/assets/og.png">
 <meta property="og:locale" content="zh_TW">
@@ -34,9 +34,21 @@ a{color:var(--accent)}
 details{border-top:1px solid var(--line);padding:12px 0} details:first-of-type{border-top:0}
 summary{cursor:pointer;font-weight:700;font-size:15.5px} details p{margin:8px 0 0;line-height:1.7}
 .cta{display:block;text-align:center;margin:22px 0 0;padding:14px;border-radius:999px;background:#3c6e63;color:#fff;font-weight:900;text-decoration:none}
-.site-foot{margin:26px 0 6px;text-align:center}
-.site-foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px}
-.site-foot a,.site-foot button{font:inherit;font-size:13.5px;color:var(--accent);text-decoration:none;padding:4px 2px;background:none;border:0;cursor:pointer}
+p,li,summary{text-wrap:pretty} h1,h2,h3{text-wrap:balance}
+.site-foot{margin:26px 0 6px;text-align:center;border-top:1px solid var(--line);padding-top:16px}
+.site-foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;align-items:center}
+.site-foot a,.site-foot button{font:inherit;font-size:13px;color:var(--soft);text-decoration:none;padding:2px 0;background:none;border:0;cursor:pointer}
+.site-foot nav a+a{border-left:1px solid var(--line);padding-left:14px}
+.lead{font-size:17px;color:var(--soft);margin:4px 0 0}
+.eyebrow{font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.08em;margin:0 0 4px}
+.promise{display:grid;gap:10px;margin:12px 0 4px}
+.promise div{display:grid;grid-template-columns:40px 1fr;align-items:center;column-gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.promise i{grid-row:span 2;font-style:normal;font-size:24px;text-align:center}
+.promise b{font-size:15.5px}
+.promise span{font-size:14px;color:var(--soft);line-height:1.55}
+.sec{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.sec h2{margin:0 0 6px}
+.note{background:var(--bg);border-radius:14px;padding:12px 14px;font-size:14.5px}
 .site-foot p{margin:8px 0 0;font-size:12px;color:var(--soft)}
 .site-foot p a{font-size:12px;color:var(--soft);text-decoration:underline;padding:0}
 </style>
@@ -45,10 +57,35 @@ summary{cursor:pointer;font-weight:700;font-size:15.5px} details p{margin:8px 0 
 <main class="wrap">
   <div class="top"><a class="back" href="./">← 回 LEStalk</a><button type="button" class="icon-btn theme-btn" aria-label="切換夜間模式">🌙</button></div>
   <div class="card">
-    <h1>關於我們</h1>
-    <p>LEStalk 是「女同人格 × 測驗小站」做的小網站。</p>
-    <p>我們想要一個不用註冊、不用露臉，也不怕被認識的人看到的地方，讓女生可以安心地找人聊聊天。</p>
-    <p>網站完全免費，由站長一個人利用下班時間維護。<br>如果遇到問題或有想要的功能，<br>歡迎用「回報給站長」告訴我們 💬</p>
+    <p class="eyebrow">ABOUT LESTALK</p>
+    <h1>關於 LEStalk</h1>
+    <p class="lead">一個讓女生可以安心聊天的小地方。</p>
+
+    <div class="sec">
+      <h2>為什麼做這個網站</h2>
+      <p>我們想要一個不用註冊、不用露臉，也不怕被熟人看到的地方，讓女生安心找人聊聊天。</p>
+    </div>
+
+    <div class="sec">
+      <h2>我們的承諾</h2>
+      <div class="promise">
+        <div><i>🔒</i><b>不用註冊</b><span>不收姓名、電話、Email 和社群帳號</span></div>
+        <div><i>🗑️</i><b>不保存對話</b><span>聊天結束，訊息就刪除</span></div>
+        <div><i>💛</i><b>完全免費</b><span>不收費，也不販售任何資料</span></div>
+        <div><i>🛡️</i><b>有人把關</b><span>被 5 個不同的人檢舉，就不能再進來</span></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>誰在維護</h2>
+      <p>LEStalk 由「女同人格 × 測驗小站」經營，站長一個人利用下班時間維護。</p>
+      <p>每一則回報站長都會看，網站也會持續更新。</p>
+    </div>
+
+    <div class="sec">
+      <h2>聯絡我們</h2>
+      <p class="note">遇到問題或想要新功能，歡迎到首頁最下面<br>點「回報給站長」告訴我們 💬</p>
+    </div>
     <a class="cta" href="./">開始聊天</a>
   </div>
   <footer class="site-foot">
