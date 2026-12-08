@@ -531,13 +531,13 @@ function dropWait(){
 }
 function askRestart(){
   waitDropped = false;
-  sheet("<h2>要重新開始配對嗎？</h2><p class='muted' style='margin:0 0 14px'>妳剛剛離開畫面超過 1 分鐘，系統先幫妳取消排隊，免得配到人時妳不在、讓對方空等。</p><button class='btn' data-ok='1'>重新開始配對</button><button class='btn ghost' data-x='1'>先不要</button>");
+  sheet("<h2>要重新開始配對嗎？</h2><p class='muted' style='margin:0 0 14px'>妳剛剛離開畫面超過 3 分鐘，系統先幫妳取消排隊，免得配到人時妳不在、讓對方空等。</p><button class='btn' data-ok='1'>重新開始配對</button><button class='btn ghost' data-x='1'>先不要</button>");
   $("sheet").onclick = e => { const b = e.target.closest("button"); if (!b) return; closeSheet(); if (b.dataset.ok) findMatch(); };
 }
 document.addEventListener("visibilitychange", () => {
   if (!db || !uid) return;
   if (document.visibilityState === "hidden") { if (presence === "w" && !roomId) db.ref("queue/" + uid + "/h").set(TS).catch(() => {}); return; }
-  if (presence === "w" && !roomId && awayFor() > 60000) dropWait(); // 手機在背景時計時器會停，回來時補判斷
+  if (presence === "w" && !roomId && awayFor() > 3 * 60000) dropWait(); // 手機在背景時計時器會停，回來時補判斷
   else if (presence === "w") db.ref("queue/" + uid + "/h").remove().catch(() => {});
   if (waitDropped) setTimeout(askRestart, 300);
 });
@@ -571,7 +571,7 @@ let lastAwayMs = 0, lastAwayAt = 0;
 // 現在離開畫面多久；剛回到畫面的 30 秒內，回傳剛剛離開了多久
 const awayFor = () => hiddenAt ? Date.now() - hiddenAt : (Date.now() - lastAwayAt < 30000 ? lastAwayMs : 0);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") hiddenAt = Date.now(); else { if (hiddenAt) { lastAwayMs = Date.now() - hiddenAt; lastAwayAt = Date.now(); } hiddenAt = 0; markActive(); } }, true);
-setInterval(() => { if (db && uid && presence === "w" && !roomId && hiddenAt && Date.now() - hiddenAt > 60000) dropWait(); }, 5000);
+setInterval(() => { if (db && uid && presence === "w" && !roomId && hiddenAt && Date.now() - hiddenAt > 3 * 60000) dropWait(); }, 5000);
 setInterval(() => {
   if (!db || !uid || idleOff || presence !== "b") return; // 等配對、聊天中的人一律算在線
   const idle = Date.now() - lastActive > 5 * 60000 || (hiddenAt && Date.now() - hiddenAt > 3 * 60000);
@@ -659,7 +659,7 @@ function openRoom(id){
   trapBack();
   chatStart = back && saved && saved.start ? saved.start : Date.now(); msgCount = 0; chatLogged = false; chatRoom = id;
   const room = db.ref("rooms/" + id);
-  // 不再「一斷線就刪聊天室」：手機切 App、鎖螢幕、網路閃一下都會斷線，改成先標記「斷線」，3 分鐘內回來就繼續聊（網頁重新載入也會自動回到這間）
+  // 不再「一斷線就刪聊天室」：手機切 App、鎖螢幕、網路閃一下都會斷線，改成先標記「斷線」，10 分鐘內回來就繼續聊（網頁重新載入也會自動回到這間）
   $("msgs").innerHTML = ""; show("chat"); contactTipShown = false;
   $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人"; $("endbar").classList.add("hide"); $("composer").classList.remove("hide");
   room.once("value", s => {
@@ -696,8 +696,8 @@ function openRoom(id){
   offs.push(() => db.ref(".info/connected").off("value", conn));
   let offTimer = null;
   let peerSeen = false, awayTimer = null, wasAway = false, peerAwayAt = 0, offNoted = false;
-  // 規則：5 分鐘沒有任何訊息＋離開畫面也超過 5 分鐘 → 自動結束，把位子讓出來
-  const IDLE_END = 5 * 60000;
+  // 規則：15 分鐘沒有任何訊息＋離開畫面也超過 15 分鐘 → 自動結束，把位子讓出來
+  const IDLE_END = 15 * 60000;
   const idleTimer = setInterval(() => {
     if (roomId !== id) return;
     const now = Date.now(), quiet = now - lastMsgAt;
@@ -722,13 +722,13 @@ function openRoom(id){
     clearTimeout(awayTimer); clearTimeout(offTimer);
     if (v === "off") {
       peerSeen = true; wasAway = true; $("peer-status").className = "pstat away"; $("peer-status").textContent = "🌙 她暫時離開了…";
-      offTimer = setTimeout(() => { if (roomId === id) { db.ref("rooms/" + id).remove().catch(() => {}); ended("對方斷線"); } }, 180000);
+      offTimer = setTimeout(() => { if (roomId === id) { db.ref("rooms/" + id).remove().catch(() => {}); ended("對方斷線"); } }, 600000);
     } else if (v === "here") {
       peerSeen = true; $("peer-status").className = "pstat"; $("peer-status").textContent = "● 在線";
       if (wasAway) sys(callName(peer) + " 回來了"); wasAway = false; offNoted = false;
     } else if (v === "away") {
       peerSeen = true; wasAway = true; $("peer-status").className = "pstat away"; $("peer-status").textContent = "🌙 她暫時離開了…";
-      awayTimer = setTimeout(() => sys(callName(peer) + " 已經離開畫面 2 分鐘了，可能在忙。想找別人聊可以按「換人」。"), 120000);
+      awayTimer = setTimeout(() => sys(callName(peer) + " 已經離開畫面 5 分鐘了，可能在忙。想找別人聊可以按「換人」。"), 300000);
     } else if (v === "skip") { ended("對方換人", true);
     } else if (v === "left" || peerSeen) { ended(); }
   }, () => ended());   // 聊天室被刪掉（對方離開）時會讀不到 → 當作對方離開
@@ -748,11 +748,11 @@ function idleClosed(who){
   $("text").disabled = true; $("send").disabled = true; $("composer").classList.add("hide"); $("b-next").textContent = "找下一位";
   if (who === "self") {
     $("peer-status").textContent = "已結束";
-    sys("妳離開畫面超過 5 分鐘，聊天已經自動結束，免得對方一直空等 🙏", true);
+    sys("妳離開畫面超過 15 分鐘，聊天已經自動結束，免得對方一直空等 🙏", true);
     $("end-title").textContent = "聊天已自動結束";
   } else {
     $("peer-status").textContent = "暫時離開";
-    sys("對方暫時離開了，超過 5 分鐘沒有回來，聊天已經結束。\n不是妳的問題，下一個會更好 💛");
+    sys("對方暫時離開了，超過 15 分鐘沒有回來，聊天已經結束。\n不是妳的問題，下一個會更好 💛");
     $("end-title").innerHTML = "對方暫時離開了，<br>下一個會更好 💛";
   }
   $("endbar").classList.remove("hide");
