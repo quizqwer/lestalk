@@ -192,6 +192,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
     <details><summary>誰可以使用？</summary><p>滿 18 歲的女生都可以，女同、雙性戀、酷兒，或還在探索自己的人都歡迎。</p></details>
     <details><summary>遇到騷擾或詐騙怎麼辦？</summary><p>聊天中可以直接檢舉或換人，被 5 個不同的人檢舉就不能再進來。提到匯款、投資、買點數、借錢的，幾乎都是詐騙，請不要相信。</p></details>
   </section>
+  <a class="fb-link" href="terms.html" style="display:block;text-align:center;margin-bottom:2px">使用條款與免責聲明</a>
   <button type="button" class="fb-link" data-fb="1">回報給站長</button>
 </main>
 
@@ -314,13 +315,22 @@ function initFirebase(){
     if (!u) return;
     uid = u.uid;
     db.ref(".info/connected").on("value", c => { if (c.val() === true) { connected = true; setPresence(presence, true); } else connected = false; }); // 斷線重連後重新算在線
-    db.ref("online").on("value", s => {
-      // 一般使用者不顯示人數；網址加 ?admin 才看得到完整數字（只有總數，沒有個人資料）
-      const v = Object.values(s.val() || {}), cnt = k => v.filter(x => x === k).length;
-      const label = IS_ADMIN
-        ? "線上 " + v.filter(x => typeof x === "string").length + "｜首頁 " + cnt("b") + "・配對 " + cnt("w") + "・聊天 " + cnt("c") + "（" + Math.floor(cnt("c") / 2) + " 間）" + (v.some(x => x === true) ? "・舊版網頁 " + v.filter(x => x === true).length : "")
-        : "聊天室開放中";
-      ["online1","online2"].forEach(id => { $(id).innerHTML = "<i></i>" + label; if (IS_ADMIN) { $(id).style.fontSize = "11px"; $(id).style.padding = "3px 9px"; } }); });
+    // 一般使用者不顯示人數，也不用下載在線名單（省流量）；連上就顯示「聊天室開放中」
+    // 網址加 ?admin 才看得到人數：只算 2 分半內有回報心跳的人，沒清掉的舊紀錄不算
+    const setPill = label => ["online1","online2"].forEach(id => { $(id).innerHTML = "<i></i>" + label; if (IS_ADMIN) { $(id).style.fontSize = "11px"; $(id).style.padding = "3px 9px"; } });
+    if (!IS_ADMIN) {
+      db.ref(".info/connected").on("value", c => { if (c.val() === true) setPill("聊天室開放中"); });
+    } else {
+      let offset = 0, all = {};
+      db.ref(".info/serverTimeOffset").on("value", s => { offset = s.val() || 0; });
+      const draw = () => {
+        const now = Date.now() + offset, live = Object.values(all).filter(x => x && typeof x === "object" && now - (x.t || 0) < 150000).map(x => x.s);
+        const old = Object.values(all).filter(x => typeof x !== "object").length, cnt = k => live.filter(x => x === k).length;
+        setPill("線上 " + live.length + "｜首頁 " + cnt("b") + "・配對 " + cnt("w") + "・聊天 " + cnt("c") + "（" + Math.floor(cnt("c") / 2) + " 間）" + (old ? "・舊版 " + old : ""));
+      };
+      db.ref("online").on("value", s => { all = s.val() || {}; draw(); });
+      setInterval(draw, 30000);
+    }
     if (await isBanned()) return show("s-banned");
     tryResume();
   });
@@ -411,6 +421,11 @@ async function scanAndClaim(myTs){
 }
 async function findMatch(){
   if (!db || !uid) return alertBox2("聊天室還在連線中", "等幾秒再按一次喔～如果一直進不去，請重新整理頁面，或換個網路（Wi-Fi／行動網路）試試看。");
+  // 沒連上（通常是人太多、名額滿了）：最多等 4 秒，還是連不上就跳提示，不要讓按鈕看起來壞掉
+  if (!connected) {
+    for (let i = 0; i < 20 && !connected; i++) await new Promise(r => setTimeout(r, 200));
+    if (!connected) return alertBox2("現在人太多了，暫時連不上 🙏", "請過幾分鐘再按一次「開始配對」，連上後就能配對。也可以換個網路（Wi-Fi／行動網路）試試看。");
+  }
   if (await isBanned()) return show("s-banned");
   trapBack(); show("s-wait"); $("wait-t").textContent = "正在幫妳找聊天對象"; setPresence("w"); waitStarted = Date.now();
   $("wait-q").textContent = "";
@@ -447,8 +462,10 @@ function setPresence(st, force){
   presence = st; if (!db || !uid || !connected) return;
   const ref = db.ref("online/" + uid);
   if (idleOff && !force) return;
-  ref.onDisconnect().remove(); ref.set(st).catch(() => {});
+  ref.onDisconnect().remove(); ref.set({ s: st, t: TS }).catch(() => {});
 }
+// 每分鐘回報一次「我還在」，管理員人數只算有心跳的人（手機被收到背景、沒清掉的紀錄就不會被算進去）
+setInterval(() => { if (db && uid && connected && !idleOff) db.ref("online/" + uid).update({ s: presence, t: TS }).catch(() => {}); }, 60000);
 function markActive(){
   lastActive = Date.now();
   if (idleOff) { idleOff = false; downSince = Date.now(); try { db.goOnline(); } catch(e) {} setPresence(presence, true); }
