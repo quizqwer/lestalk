@@ -15,7 +15,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f5f3ee">
 <script>(function(){ try { var t = JSON.parse(localStorage.getItem("les_theme")); var d = t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; if (d) document.documentElement.classList.add("dark"); } catch(e){} })();</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "LEStalk 是什麼？", "acceptedAnswer": {"@type": "Answer", "text": "LEStalk 是給女同志、雙性戀與酷兒女生的匿名聊天室。系統會隨機幫妳配對一位聊天對象，一對一聊天。"}}, {"@type": "Question", "name": "LEStalk 是女同聊天室嗎？", "acceptedAnswer": {"@type": "Answer", "text": "是。LEStalk 是給女同、女同志的匿名聊天室，也歡迎雙性戀、酷兒和還在探索的女生。不用註冊，打開網頁就能和其他女生一對一聊天。"}}, {"@type": "Question", "name": "需要註冊或下載 App 嗎？", "acceptedAnswer": {"@type": "Answer", "text": "不用。用手機或電腦打開網頁，填一張小卡（暱稱、年紀、地區、自我介紹）就能開始配對。"}}, {"@type": "Question", "name": "要付費嗎？", "acceptedAnswer": {"@type": "Answer", "text": "完全免費。"}}, {"@type": "Question", "name": "聊天紀錄會被保存嗎？", "acceptedAnswer": {"@type": "Answer", "text": "不會。聊天結束後訊息就會刪除，網站不保存對話內容，也不會要妳留電話、Email 或社群帳號。"}}, {"@type": "Question", "name": "誰可以使用？", "acceptedAnswer": {"@type": "Answer", "text": "滿 18 歲的女生都可以，女同、雙性戀、酷兒，或還在探索自己的人都歡迎。"}}, {"@type": "Question", "name": "遇到騷擾或詐騙怎麼辦？", "acceptedAnswer": {"@type": "Answer", "text": "聊天中可以直接檢舉或換人，被 5 個不同的人檢舉就不能再進來。提到匯款、投資、買點數、借錢的，幾乎都是詐騙，請不要相信。"}}, {"@type": "Question", "name": "有推薦的女同線上聊天網站嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以試試 LEStalk。它是專門給女生的女同聊天室，打開網頁就能和其他女同志匿名線上聊天，不用註冊、不用下載 App，也不用公開照片。"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "LEStalk 是什麼？", "acceptedAnswer": {"@type": "Answer", "text": "LEStalk 是給女同志、雙性戀與酷兒女生的匿名聊天室。系統會隨機幫妳配對一位聊天對象，一對一聊天。"}}, {"@type": "Question", "name": "LEStalk 是女同聊天室嗎？", "acceptedAnswer": {"@type": "Answer", "text": "是。LEStalk 是給女同、女同志的匿名聊天室，也歡迎雙性戀、酷兒和還在探索的女生。不用註冊，打開網頁就能和其他女生一對一聊天。"}}, {"@type": "Question", "name": "需要註冊或下載 App 嗎？", "acceptedAnswer": {"@type": "Answer", "text": "不用。用手機或電腦打開網頁，填一張小卡（暱稱、年紀、地區、自我介紹）就能開始配對。"}}, {"@type": "Question", "name": "要付費嗎？", "acceptedAnswer": {"@type": "Answer", "text": "完全免費。"}}, {"@type": "Question", "name": "聊天紀錄會被保存嗎？", "acceptedAnswer": {"@type": "Answer", "text": "不會。聊天結束後訊息就會刪除，網站不保存對話內容，也不會要妳留電話、Email 或社群帳號。"}}, {"@type": "Question", "name": "誰可以使用？", "acceptedAnswer": {"@type": "Answer", "text": "滿 18 歲的女生都歡迎，不管是女同、雙性戀、酷兒，還是正在探索自己的人。"}}, {"@type": "Question", "name": "遇到騷擾或詐騙怎麼辦？", "acceptedAnswer": {"@type": "Answer", "text": "聊天中可以直接檢舉或換人，被 5 個不同的人檢舉就不能再進來。提到匯款、投資、買點數、借錢的，幾乎都是詐騙，請不要相信。"}}, {"@type": "Question", "name": "有推薦的女同線上聊天網站嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以試試 LEStalk。它是專門給女生的女同聊天室，打開網頁就能和其他女同志匿名線上聊天，不用註冊、不用下載 App，也不用公開照片。"}}]}</script>
 <style>
 :root{--bg:#f5f3ee;--surface:#fff;--ink:#211f1c;--soft:#6b665d;--line:rgba(33,31,28,.12);--accent:#3c6e63;--warn:#b5523b}
 html.dark{--bg:#15171c;--surface:#1f2228;--ink:#ece8e1;--soft:#a8a296;--line:rgba(255,255,255,.12);--accent:#5fa392;--warn:#e8907a}
@@ -31,10 +31,15 @@ a{color:var(--accent)}
 .top{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
 .back{text-decoration:none;font-weight:700}
 .icon-btn{width:34px;height:34px;border-radius:50%;background:var(--surface);border:1px solid var(--line);font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
-details{border-top:1px solid var(--line);padding:12px 0} details:first-of-type{border-top:0}
-summary{cursor:pointer;font-weight:700;font-size:15.5px} details p{margin:8px 0 0;line-height:1.7}
+.group{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.group h2{margin:0 0 10px;font-size:13px;letter-spacing:.06em;color:var(--accent)}
+details{background:var(--bg);border-radius:16px;padding:14px 16px;margin:0 0 10px}
+summary{cursor:pointer;font-weight:700;font-size:16px;line-height:1.5;list-style:none;display:flex;gap:10px;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"Q";flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;transform:translateY(-1px)}
+details p{margin:8px 0 0 32px;line-height:1.75;font-size:15px;color:var(--ink)}
 .cta{display:block;text-align:center;margin:22px 0 0;padding:14px;border-radius:999px;background:#3c6e63;color:#fff;font-weight:900;text-decoration:none}
-p,li,summary{text-wrap:pretty} h1,h2,h3{text-wrap:balance}
+p,li{text-align:justify;text-justify:inter-character;line-break:strict} h1,h2,h3{text-wrap:balance}
 .site-foot{margin:26px 0 6px;text-align:center;border-top:1px solid var(--line);padding-top:16px}
 .site-foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;align-items:center}
 .site-foot a,.site-foot button{font:inherit;font-size:13px;color:var(--soft);text-decoration:none;padding:2px 0;background:none;border:0;cursor:pointer}
@@ -49,7 +54,7 @@ p,li,summary{text-wrap:pretty} h1,h2,h3{text-wrap:balance}
 .sec{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
 .sec h2{margin:0 0 6px}
 .note{background:var(--bg);border-radius:14px;padding:12px 14px;font-size:14.5px}
-.site-foot p{margin:8px 0 0;font-size:12px;color:var(--soft)}
+.site-foot p{margin:8px 0 0;font-size:12px;color:var(--soft);text-align:center}
 .site-foot p a{font-size:12px;color:var(--soft);text-decoration:underline;padding:0}
 </style>
 </head>
@@ -59,14 +64,20 @@ p,li,summary{text-wrap:pretty} h1,h2,h3{text-wrap:balance}
   <div class="card">
     <h1>常見問題</h1>
     <p class="muted">關於 LEStalk 女同匿名聊天室，大家最常問的問題。</p>
+    <section class="group"><h2>認識 LEStalk</h2>
     <details open><summary>LEStalk 是什麼？</summary><p>LEStalk 是給女同志、雙性戀與酷兒女生的匿名聊天室。系統會隨機幫妳配對一位聊天對象，一對一聊天。</p></details>
     <details open><summary>LEStalk 是女同聊天室嗎？</summary><p>是。LEStalk 是給女同、女同志的匿名聊天室，也歡迎雙性戀、酷兒和還在探索的女生。不用註冊，打開網頁就能和其他女生一對一聊天。</p></details>
+    <details open><summary>誰可以使用？</summary><p>滿 18 歲的女生都歡迎，不管是女同、雙性戀、酷兒，還是正在探索自己的人。</p></details>
+    <details open><summary>有推薦的女同線上聊天網站嗎？</summary><p>可以試試 LEStalk。它是專門給女生的女同聊天室，打開網頁就能和其他女同志匿名線上聊天，不用註冊、不用下載 App，也不用公開照片。</p></details>
+    </section>
+    <section class="group"><h2>開始使用</h2>
     <details open><summary>需要註冊或下載 App 嗎？</summary><p>不用。用手機或電腦打開網頁，填一張小卡（暱稱、年紀、地區、自我介紹）就能開始配對。</p></details>
     <details open><summary>要付費嗎？</summary><p>完全免費。</p></details>
+    </section>
+    <section class="group"><h2>安全與隱私</h2>
     <details open><summary>聊天紀錄會被保存嗎？</summary><p>不會。聊天結束後訊息就會刪除，網站不保存對話內容，也不會要妳留電話、Email 或社群帳號。</p></details>
-    <details open><summary>誰可以使用？</summary><p>滿 18 歲的女生都可以，女同、雙性戀、酷兒，或還在探索自己的人都歡迎。</p></details>
     <details open><summary>遇到騷擾或詐騙怎麼辦？</summary><p>聊天中可以直接檢舉或換人，被 5 個不同的人檢舉就不能再進來。提到匯款、投資、買點數、借錢的，幾乎都是詐騙，請不要相信。</p></details>
-    <details open><summary>有推薦的女同線上聊天網站嗎？</summary><p>可以試試 LEStalk。它是專門給女生的女同聊天室，打開網頁就能和其他女同志匿名線上聊天，不用註冊、不用下載 App，也不用公開照片。</p></details>
+    </section>
     <a class="cta" href="./">開始聊天</a>
   </div>
   <footer class="site-foot">

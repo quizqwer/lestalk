@@ -31,10 +31,15 @@ a{color:var(--accent)}
 .top{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
 .back{text-decoration:none;font-weight:700}
 .icon-btn{width:34px;height:34px;border-radius:50%;background:var(--surface);border:1px solid var(--line);font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
-details{border-top:1px solid var(--line);padding:12px 0} details:first-of-type{border-top:0}
-summary{cursor:pointer;font-weight:700;font-size:15.5px} details p{margin:8px 0 0;line-height:1.7}
+.group{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.group h2{margin:0 0 10px;font-size:13px;letter-spacing:.06em;color:var(--accent)}
+details{background:var(--bg);border-radius:16px;padding:14px 16px;margin:0 0 10px}
+summary{cursor:pointer;font-weight:700;font-size:16px;line-height:1.5;list-style:none;display:flex;gap:10px;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"Q";flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;transform:translateY(-1px)}
+details p{margin:8px 0 0 32px;line-height:1.75;font-size:15px;color:var(--ink)}
 .cta{display:block;text-align:center;margin:22px 0 0;padding:14px;border-radius:999px;background:#3c6e63;color:#fff;font-weight:900;text-decoration:none}
-p,li,summary{text-wrap:pretty} h1,h2,h3{text-wrap:balance}
+p,li{text-align:justify;text-justify:inter-character;line-break:strict} h1,h2,h3{text-wrap:balance}
 .site-foot{margin:26px 0 6px;text-align:center;border-top:1px solid var(--line);padding-top:16px}
 .site-foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;align-items:center}
 .site-foot a,.site-foot button{font:inherit;font-size:13px;color:var(--soft);text-decoration:none;padding:2px 0;background:none;border:0;cursor:pointer}
@@ -49,7 +54,7 @@ p,li,summary{text-wrap:pretty} h1,h2,h3{text-wrap:balance}
 .sec{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
 .sec h2{margin:0 0 6px}
 .note{background:var(--bg);border-radius:14px;padding:12px 14px;font-size:14.5px}
-.site-foot p{margin:8px 0 0;font-size:12px;color:var(--soft)}
+.site-foot p{margin:8px 0 0;font-size:12px;color:var(--soft);text-align:center}
 .site-foot p a{font-size:12px;color:var(--soft);text-decoration:underline;padding:0}
 </style>
 </head>
@@ -85,7 +90,7 @@ p,li,summary{text-wrap:pretty} h1,h2,h3{text-wrap:balance}
       <li><b>小卡內容</b>（暱稱、年紀、地區、自我認同、自我介紹）會顯示給聊天對象看，也會存在妳自己的瀏覽器裡，方便下次使用。</li>
       <li>為了維護網站，本網站會記錄<b>不含內容</b>的使用統計，例如聊天開始時間、聊了多久、傳了幾則訊息、怎麼結束。</li>
       <li>妳按下檢舉時，會記錄檢舉原因和匿名代碼，用來處理違規帳號。妳使用「回報給站長」時，會記錄妳寫的內容，以及頁面、螢幕大小與瀏覽器類型，用來修正問題。</li>
-      <li>網站和資料庫之間的連線都有加密（HTTPS）。但這不是「端對端加密」，對話在刪除前會暫存在資料庫裡。</li>
+      <li>網站和資料庫之間的連線都有 HTTPS 加密，但這不是「端對端加密」，對話在刪除前會暫存在資料庫裡。</li>
       <li>對方可能會截圖或記下妳說的話，這是本網站無法控制的。請不要在聊天中透露身分證字號、地址、銀行帳戶等重要個人資料。</li>
     </ul>
 

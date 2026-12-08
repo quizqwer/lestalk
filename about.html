@@ -31,10 +31,15 @@ a{color:var(--accent)}
 .top{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
 .back{text-decoration:none;font-weight:700}
 .icon-btn{width:34px;height:34px;border-radius:50%;background:var(--surface);border:1px solid var(--line);font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
-details{border-top:1px solid var(--line);padding:12px 0} details:first-of-type{border-top:0}
-summary{cursor:pointer;font-weight:700;font-size:15.5px} details p{margin:8px 0 0;line-height:1.7}
+.group{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.group h2{margin:0 0 10px;font-size:13px;letter-spacing:.06em;color:var(--accent)}
+details{background:var(--bg);border-radius:16px;padding:14px 16px;margin:0 0 10px}
+summary{cursor:pointer;font-weight:700;font-size:16px;line-height:1.5;list-style:none;display:flex;gap:10px;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"Q";flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;transform:translateY(-1px)}
+details p{margin:8px 0 0 32px;line-height:1.75;font-size:15px;color:var(--ink)}
 .cta{display:block;text-align:center;margin:22px 0 0;padding:14px;border-radius:999px;background:#3c6e63;color:#fff;font-weight:900;text-decoration:none}
-p,li,summary{text-wrap:pretty} h1,h2,h3{text-wrap:balance}
+p,li{text-align:justify;text-justify:inter-character;line-break:strict} h1,h2,h3{text-wrap:balance}
 .site-foot{margin:26px 0 6px;text-align:center;border-top:1px solid var(--line);padding-top:16px}
 .site-foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;align-items:center}
 .site-foot a,.site-foot button{font:inherit;font-size:13px;color:var(--soft);text-decoration:none;padding:2px 0;background:none;border:0;cursor:pointer}
@@ -49,7 +54,7 @@ p,li,summary{text-wrap:pretty} h1,h2,h3{text-wrap:balance}
 .sec{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
 .sec h2{margin:0 0 6px}
 .note{background:var(--bg);border-radius:14px;padding:12px 14px;font-size:14.5px}
-.site-foot p{margin:8px 0 0;font-size:12px;color:var(--soft)}
+.site-foot p{margin:8px 0 0;font-size:12px;color:var(--soft);text-align:center}
 .site-foot p a{font-size:12px;color:var(--soft);text-decoration:underline;padding:0}
 </style>
 </head>
@@ -84,7 +89,7 @@ p,li,summary{text-wrap:pretty} h1,h2,h3{text-wrap:balance}
 
     <div class="sec">
       <h2>聯絡我們</h2>
-      <p class="note">遇到問題或想要新功能，歡迎到首頁最下面<br>點「回報給站長」告訴我們 💬</p>
+      <p class="note">遇到問題或想要新功能，歡迎到首頁最下面點「回報給站長」告訴我們 💬</p>
     </div>
     <a class="cta" href="./">開始聊天</a>
   </div>
