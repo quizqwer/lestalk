@@ -300,6 +300,7 @@ let uid = null, me = null, want = null, roomId = null, peer = null, peerUid = nu
 let lastIncoming = "", peerRead = "", typingTimer = null;
 const blocked = new Set(store.get("les_blocked", []));
 const recent = []; // 最近聊過的人，換人時先跳過
+let waitStarted = 0;
 function initFirebase(){
   if (!window.FIREBASE_CONFIG.apiKey || !window.FIREBASE_CONFIG.databaseURL) {
     ["online1","online2"].forEach(id => $(id).textContent = "聊天室準備中"); return;
@@ -383,7 +384,8 @@ async function scanAndClaim(myTs){
   const list = []; snap.forEach(c => { list.push([c.key, c.val()]); });
   if (IS_ADMIN) $("wait-q").textContent = "（管理員：現在有 " + Math.max(list.length, 1) + " 人在等配對）";
   for (const [k, v] of list) {
-    if (k === uid || !v || !v.p || v.claimedBy || blocked.has(k) || recent.includes(k)) continue;
+    // 先避開最近聊過的人；等超過 15 秒都沒有別人，就允許配到最近聊過的人（總比一直轉圈好）
+    if (k === uid || !v || !v.p || v.claimedBy || blocked.has(k) || (recent.includes(k) && Date.now() - waitStarted < 15000)) continue;
     if (myTs && !(v.ts < myTs || (v.ts === myTs && k < uid))) continue;
     if (!fits(me, want, v.p) || !fits(v.p, v.w || {}, me)) continue;
     if (myTs) { // 先把自己鎖住，免得同一時間被別人配走
@@ -410,7 +412,7 @@ async function scanAndClaim(myTs){
 async function findMatch(){
   if (!db || !uid) return alertBox2("聊天室還在連線中", "等幾秒再按一次喔～如果一直進不去，請重新整理頁面，或換個網路（Wi-Fi／行動網路）試試看。");
   if (await isBanned()) return show("s-banned");
-  trapBack(); show("s-wait"); $("wait-t").textContent = "正在幫妳找聊天對象"; setPresence("w");
+  trapBack(); show("s-wait"); $("wait-t").textContent = "正在幫妳找聊天對象"; setPresence("w"); waitStarted = Date.now();
   $("wait-q").textContent = "";
   $("wait-long").classList.add("hide"); clearTimeout(window._lt); window._lt = setTimeout(() => $("wait-long").classList.remove("hide"), 30000);
   if (await scanAndClaim(0)) return;
