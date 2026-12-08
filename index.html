@@ -878,7 +878,12 @@ $("text").addEventListener("input", e => {
   if (!typingOn && e.target.value.trim()) { typingOn = true; setTyping(true); }
   clearTimeout(typingTimer); typingTimer = setTimeout(() => { typingOn = false; setTyping(false); }, 3000);
 });
-$("b-next").addEventListener("click", async () => { await leave("換人"); findMatch(); });
+// 換人前先確認一次（對方已經離開、按鈕變成「找下一位」時就直接找）
+$("b-next").addEventListener("click", () => {
+  const go = async () => { await leave("換人"); findMatch(); };
+  if (!roomId) return go();
+  confirmBox("要換人嗎？", "這段對話會被刪除，之後可能就遇不到她了。", "換人", go);
+});
 $("b-rematch").addEventListener("click", async () => { await leave(); findMatch(); });
 $("b-leave").addEventListener("click", () => confirmBox("確定要離開嗎？", "離開後這段對話會被刪除。", "離開", async () => { await leave(); show("s-profile"); }));
 $("b-report").addEventListener("click", () => {
