@@ -226,7 +226,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
   <div class="card">
     <h2>妳的小卡</h2>
     <p class="muted" style="margin:0">對方看得到這張卡，不會有任何真實身分。</p>
-    <label class="f" for="p-name">暱稱</label>
+    <label class="f" for="p-name">暱稱（必填）</label>
     <input type="text" id="p-name" maxlength="10" placeholder="例如：小魚">
     <label class="f" for="p-age">年紀</label>
     <select id="p-age"><option value="">請選擇</option><option>18–20</option><option>21–24</option><option>25–29</option><option>30–34</option><option>35–39</option><option>40+</option></select>
@@ -306,6 +306,7 @@ const AGES = ["18–20","21–24","25–29","30–34","35–39","40+"];
 const QCATS = {"☀️ 日常": ["今天過得怎麼樣？用一個 emoji 形容", "最近讓妳笑出來的一件小事是什麼？", "最近在追什麼劇、綜藝或 YouTuber？", "妳是早起派還是夜貓子？", "假日最理想的一天會怎麼過？", "最近單曲循環的歌是哪首？", "手搖飲固定點什麼？甜度冰塊呢？", "最近吃到最好吃的東西是什麼？", "貓派還是狗派？還是都要？", "妳有什麼奇怪的小習慣嗎？", "最常用的貼圖或 emoji 是哪個？", "最近買過最值得的東西是什麼？", "妳的手機桌布現在是什麼？", "有沒有一部看了好幾次的電影？", "妳的 MBTI 是什麼？覺得準嗎？", "是星座派嗎？妳是什麼星座？", "妳最推薦的一家店是哪間？", "說一個妳最近學到的冷知識", "今天聊完之後妳要去做什麼？", "用三個詞介紹妳自己"], "🌈 女同": ["第一次發現自己喜歡女生是什麼時候？（不想說可以跳過）", "妳覺得自己是 T、P、H 還是不想分？為什麼？", "有沒有很喜歡的女同或 GL 作品？", "出櫃對妳來說是什麼感覺？（不想說可以跳過）", "身邊有沒有很支持妳的朋友？", "妳都去哪裡認識其他女同？", "有沒有去過同志遊行？感覺如何？", "最常被問到的「女同刻板問題」是什麼？", "妳有「同志雷達」嗎？準不準？", "推薦一首妳覺得很女同的歌", "如果可以跟家人說一句心裡話，妳想說什麼？（不想說可以跳過）", "妳覺得台灣對女同友善嗎？"], "💗 戀愛": ["心目中理想的約會是什麼樣子？", "被喜歡的人做什麼事，最容易心動？", "妳覺得自己談戀愛時是什麼類型？", "曖昧期妳是主動派還是等待派？", "最受不了另一半的什麼行為？", "收過最難忘的禮物是什麼？", "吵架的時候，妳需要冷靜還是馬上講開？", "妳的愛之語是什麼？陪伴、禮物、稱讚、肢體還是幫忙做事？", "第一次約會妳會想去哪裡？", "妳比較容易被外表還是個性吸引？", "交往後最想一起做的事是什麼？"], "🤔 假設": ["如果明天放假一週，妳會去哪裡？", "如果可以擁有一個超能力，妳想要什麼？", "如果中了一千萬，第一件事會做什麼？", "如果可以跟任何人吃一頓飯，妳選誰？", "如果妳是一種動物，會是什麼？", "如果只能吃一種食物一輩子，妳選什麼？", "喪屍末日來了，妳覺得自己能活幾天？", "如果可以回到過去，想跟幾歲的自己說什麼？", "如果明天醒來變成男生，妳第一件事會做什麼？", "如果可以馬上學會一項技能，妳選什麼？"], "⚖️ 二選一": ["海邊還是山上？", "在家耍廢還是出門走走？", "鹹食還是甜點？", "好吃的先吃還是留到最後？", "傳訊息還是講電話？", "熱鬧派對還是小聚會？", "計畫好的旅行還是說走就走？", "夏天還是冬天？", "看電影還是看劇？", "咖啡還是茶？", "夜景還是日出？", "一個人旅行還是跟朋友？"], "💭 聊心事": ["妳覺得自己最可愛的地方是什麼？", "最近有沒有什麼事讓妳很有成就感？", "心情不好的時候，妳會怎麼讓自己好一點？", "最近有什麼煩惱想找人聊聊嗎？", "妳覺得幾歲的自己最快樂？", "朋友都怎麼形容妳？", "妳最近在期待什麼事？", "最想學但還沒開始學的東西是什麼？", "有沒有一直很想去的國家？", "最近有沒有被誰溫暖到？", "今年最想完成的一件事是什麼？"]};
 const QS = Object.entries(QCATS).flatMap(([c, l]) => l.map(t => ({ c: c, t: c.includes("二選一") ? "選一個：" + t : t })));
 const LAZY = "這個人懶得取名字";
+const QV = 3; // 排隊資料的版本號：舊版網頁沒有，會被跳過
 const callName = p => !p || !p.name || p.name === LAZY ? "對方" : p.name;
 const IS_ADMIN = new URLSearchParams(location.search).has("admin");
 const store = { get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
@@ -426,7 +427,8 @@ $("ok18").addEventListener("change", e => $("go1").disabled = !e.target.checked)
 $("go1").addEventListener("click", () => { history.pushState({ les: "p" }, ""); show("s-profile"); });
 $("p-back").addEventListener("click", () => { if (history.state && history.state.les === "p") history.back(); else show("s-gate"); });
 $("go2").addEventListener("click", () => {
-  const p = { name: $("p-name").value.trim() || LAZY, age: $("p-age").value, region: $("p-region").value, ids: checked("p-ids"), intro: $("p-intro").value.trim() };
+  const p = { name: $("p-name").value.trim(), age: $("p-age").value, region: $("p-region").value, ids: checked("p-ids"), intro: $("p-intro").value.trim() };
+  if (!p.name) { $("p-name").focus(); return alertBox2("請取一個暱稱", "隨便一個小名就好，讓對方知道怎麼叫妳 😊"); }
   if (!p.age) return alertBox("請選擇年紀");
   if (!p.region) return alertBox("請選擇地區");
   if (sensitiveIds().length && !$("ids-ok").checked) return alertBox2("要顯示自我認同嗎？", "自我認同是比較私密的資料。想讓對方看到的話，請勾選下面的同意；不想的話，取消選擇就好，一樣可以配對。");
@@ -457,7 +459,8 @@ async function scanAndClaim(myTs){
   if (IS_ADMIN) $("wait-q").textContent = "（管理員：現在有 " + Math.max(list.length, 1) + " 人在等配對）";
   for (const [k, v] of list) {
     // 先避開最近聊過的人；等超過 15 秒都沒有別人，就允許配到最近聊過的人（總比一直轉圈好）
-    if (k === uid || !v || !v.ts || v.claimedBy || v.h || blocked.has(k) || (recent.includes(k) && Date.now() - waitStarted < 15000)) continue;
+    // 舊版網頁（沒有版本號）的人先跳過：讀不到她的小卡，會變成空白卡
+    if (k === uid || !v || !v.ts || (v.v || 0) < QV || v.claimedBy || v.h || blocked.has(k) || (recent.includes(k) && Date.now() - waitStarted < 15000)) continue;
     if (myTs && !(v.ts < myTs || (v.ts === myTs && k < uid))) continue;
     if (myTs) { // 先把自己鎖住，免得同一時間被別人配走
       let mine = null; try { mine = await db.ref("queue/" + uid + "/claimedBy").transaction(cur => cur ? undefined : uid); } catch(e){}
@@ -471,10 +474,15 @@ async function scanAndClaim(myTs){
     // 隱私：小卡不放在大家都看得到的等待區，配對成功（搶到 claimedBy）的人才讀得到對方的小卡
     let pk = null; try { pk = (await db.ref("qp/" + k).once("value")).val(); } catch(e) {}
     db.ref("queue/" + k).remove();
+    if (!pk || !pk.name || !pk.age) { // 讀不到小卡：不配空白卡，清掉這筆殘留的排隊紀錄，換下一位
+      if (myTs) await db.ref("queue/" + uid + "/claimedBy").remove().catch(() => {});
+      continue;
+    }
+    if (!myTs) { const qp = db.ref("qp/" + uid); qp.onDisconnect().cancel(); qp.remove().catch(() => {}); }
     if (myTs) { cleanup(); const q = db.ref("queue/" + uid); q.onDisconnect().cancel(); await q.remove().catch(() => {}); const qp = db.ref("qp/" + uid); qp.onDisconnect().cancel(); qp.remove().catch(() => {}); }
     const id = db.ref("rooms").push().key;
     const up = {};
-    up["rooms/" + id] = { members: { [uid]: true, [k]: true }, profiles: { [uid]: me, [k]: pk || { name: LAZY } }, createdAt: TS };
+    up["rooms/" + id] = { members: { [uid]: true, [k]: true }, profiles: { [uid]: me, [k]: pk }, createdAt: TS };
     up["match/" + k] = id;
     await db.ref().update(up);
     openRoom(id);
@@ -506,12 +514,13 @@ async function findMatch(){
   $("wait-q").textContent = "";
   $("wait-long").classList.add("hide"); clearTimeout(window._lt); window._lt = setTimeout(() => $("wait-long").classList.remove("hide"), 30000);
   offs.push(unwatchQueue); await watchQueue();
+  // 小卡先放好（只有配到我的人讀得到），配對時雙方都讀得到彼此的小卡
+  const qp = db.ref("qp/" + uid); qp.onDisconnect().remove(); await qp.set(me);
   if (await scanAndClaim(0)) return;
   // 沒有適合的人：自己進等待區，等別人來配；同時每 4 秒再找一次（有人跟我差不多同時進來也配得到）
   const q = db.ref("queue/" + uid);
   q.onDisconnect().remove();
-  const qp = db.ref("qp/" + uid); qp.onDisconnect().remove(); await qp.set(me);
-  await q.set({ w: want, ts: TS });
+  await q.set({ w: want, ts: TS, v: QV });
   const myTs = (await q.child("ts").once("value")).val() || Date.now();
   const m = db.ref("match/" + uid);
   const cb = m.on("value", s => { if (s.val()) { m.off("value", cb); m.remove(); qp.onDisconnect().cancel(); qp.remove().catch(() => {}); openRoom(s.val()); } });
