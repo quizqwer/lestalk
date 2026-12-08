@@ -827,12 +827,17 @@ $("b-more").addEventListener("click", () => {
 let lockY = 0;
 function lockScroll(){ if (document.body.style.position === "fixed") return; lockY = window.scrollY; Object.assign(document.body.style, { position: "fixed", top: -lockY + "px", left: "0", right: "0" }); }
 function unlockScroll(){ if (document.body.style.position !== "fixed") return; Object.assign(document.body.style, { position: "", top: "", left: "", right: "" }); window.scrollTo(0, lockY); }
-function sheet(html){ $("sheet").innerHTML = html; lockScroll(); $("modal").classList.remove("hide"); document.documentElement.classList.add("modal-open"); fitModal(); }
+function sheet(html){
+  // 先把背後輸入框的鍵盤收起來（例如小卡的自介還在打字），免得小視窗被算到鍵盤上方、只剩一半
+  const a = document.activeElement; if (a && a !== document.body && !$("sheet").contains(a) && a.blur) a.blur();
+  $("sheet").innerHTML = html; lockScroll(); $("modal").classList.remove("hide"); document.documentElement.classList.add("modal-open"); fitModal(); }
 // 鍵盤跳出來時，小視窗跟著移到鍵盤上方，背後畫面不動
 function fitModal(){
   const vv = window.visualViewport, m = $("modal"); if (!vv || m.classList.contains("hide")) return;
-  // 只有鍵盤開著（畫面被擠小）時才跟著移動；平常就蓋滿整個畫面，避免捲動過的頁面小視窗跑到一半
-  if (vv.height < window.innerHeight - 80) { m.style.top = vv.offsetTop + "px"; m.style.height = vv.height + "px"; m.style.bottom = "auto"; }
+  // 只有「正在小視窗裡打字」時才跟著鍵盤移動；其他時候一律蓋滿整個畫面
+  // （iPhone 捲動頁面時工具列會伸縮，畫面高度會變，不能拿來判斷鍵盤）
+  const a = document.activeElement, typingInSheet = a && $("sheet").contains(a) && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName);
+  if (typingInSheet && vv.height < window.innerHeight - 80) { m.style.top = vv.offsetTop + "px"; m.style.height = vv.height + "px"; m.style.bottom = "auto"; }
   else { m.style.top = ""; m.style.height = ""; m.style.bottom = ""; }
 }
 if (window.visualViewport) { visualViewport.addEventListener("resize", fitModal); visualViewport.addEventListener("scroll", fitModal); }
