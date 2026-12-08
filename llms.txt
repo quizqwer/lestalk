@@ -12,7 +12,7 @@
 - 想找人聊天、交朋友，但不想註冊帳號或公開身分的人
 
 ## 怎麼使用
-1. 打開 https://lestalktw.com/ ，勾選已滿 18 歲並同意聊天守則
+1. 打開 https://lestalktw.com/ ，勾選已滿 18 歲並同意使用條款、隱私權政策與安全守則
 2. 填一張小卡：暱稱、年紀、地區、自我介紹
 3. 按開始，系統隨機配對一位聊天對象
 4. 不想聊可以換人；聊完離開後訊息就會刪除
@@ -26,6 +26,8 @@
 ## 常見問題
 - LEStalk 是女同聊天室嗎？是，給女同、女同志的匿名聊天室，也歡迎雙性戀與酷兒女生。
 - 更多問答：https://lestalktw.com/faq.html
+- 隱私權政策：https://lestalktw.com/privacy.html
+- 安全守則：https://lestalktw.com/safety.html
 
 ## 經營者
 女同人格 × 測驗小站（https://quizqwer.github.io/）
