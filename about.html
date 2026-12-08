@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>關於我們｜LEStalk 女同志匿名聊天室</title>
+<meta name="description" content="LEStalk 是「女同人格 × 測驗小站」做的免費匿名聊天室，讓女生可以安心地找人聊聊天。">
+<link rel="canonical" href="https://quizqwer.github.io/lestalk/about.html">
+<meta property="og:title" content="關於我們｜LEStalk 女同志匿名聊天室">
+<meta property="og:description" content="LEStalk 是「女同人格 × 測驗小站」做的免費匿名聊天室，讓女生可以安心地找人聊聊天。">
+<meta property="og:url" content="https://quizqwer.github.io/lestalk/about.html">
+<meta property="og:image" content="https://quizqwer.github.io/lestalk/assets/og.png">
+<meta property="og:locale" content="zh_TW">
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f5f3ee">
+<script>(function(){ try { var t = JSON.parse(localStorage.getItem("les_theme")); var d = t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; if (d) document.documentElement.classList.add("dark"); } catch(e){} })();</script>
+
+<style>
+:root{--bg:#f5f3ee;--surface:#fff;--ink:#211f1c;--soft:#6b665d;--line:rgba(33,31,28,.12);--accent:#3c6e63;--warn:#b5523b}
+html.dark{--bg:#15171c;--surface:#1f2228;--ink:#ece8e1;--soft:#a8a296;--line:rgba(255,255,255,.12);--accent:#5fa392;--warn:#e8907a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "GenSenRounded TC","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+.wrap{max-width:680px;margin:0 auto;padding:24px 18px 32px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:24px 20px}
+h1{font-size:24px;margin:0 0 4px;line-height:1.35}
+h2{font-size:17px;margin:26px 0 6px;color:var(--accent)}
+p,li{font-size:15px} p{margin:6px 0} ol,ul{margin:6px 0;padding-left:1.3em} li{margin:3px 0}
+.muted{color:var(--soft);font-size:13px} .warn{color:var(--warn);font-weight:700}
+a{color:var(--accent)}
+.back{display:inline-block;margin:0 0 14px;text-decoration:none;font-weight:700}
+details{border-top:1px solid var(--line);padding:12px 0} details:first-of-type{border-top:0}
+summary{cursor:pointer;font-weight:700;font-size:15.5px} details p{margin:8px 0 0;line-height:1.7}
+.cta{display:block;text-align:center;margin:22px 0 0;padding:14px;border-radius:999px;background:#3c6e63;color:#fff;font-weight:900;text-decoration:none}
+.site-foot{margin:26px 0 6px;text-align:center}
+.site-foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px}
+.site-foot a,.site-foot button{font:inherit;font-size:13.5px;color:var(--accent);text-decoration:none;padding:4px 2px;background:none;border:0;cursor:pointer}
+.site-foot p{margin:8px 0 0;font-size:12px;color:var(--soft)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="./">← 回 LEStalk</a>
+  <div class="card">
+    <h1>關於我們</h1>
+    <p>LEStalk 是「女同人格 × 測驗小站」做的小網站。</p>
+    <p>我們想要一個不用註冊、不用露臉，也不怕被認識的人看到的地方，讓女生可以安心地找人聊聊天。</p>
+    <p>網站完全免費，由站長一個人利用下班時間維護。<br>如果遇到問題或有想要的功能，<br>歡迎用「回報給站長」告訴我們 💬</p>
+    <a class="cta" href="./">開始聊天</a>
+  </div>
+  <footer class="site-foot">
+    <nav>
+      <a href="faq.html">常見問題</a>
+      <a href="terms.html">使用條款</a>
+      <a href="./">回報給站長</a>
+      <a href="about.html">關於我們</a>
+      <a href="https://quizqwer.github.io/">女同測驗小站</a>
+      <button type="button" class="theme-btn">🌙 夜間模式</button>
+    </nav>
+    <p>LEStalk © 2026</p>
+  </footer>
+</main>
+<script>
+function applyTheme(){ var d = document.documentElement.classList.contains("dark"); document.querySelectorAll(".theme-btn").forEach(function(b){ b.textContent = d ? "☀️ 白天模式" : "🌙 夜間模式"; }); var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = d ? "#15171c" : "#f5f3ee"; }
+document.querySelectorAll(".theme-btn").forEach(function(b){ b.addEventListener("click", function(){ var d = !document.documentElement.classList.contains("dark"); document.documentElement.classList.toggle("dark", d); try { localStorage.setItem("les_theme", JSON.stringify(d ? "dark" : "light")); } catch(e){} applyTheme(); }); });
+applyTheme();
+</script>
+</body>
+</html>
