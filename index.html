@@ -483,6 +483,7 @@ async function scanAndClaim(myTs){
   return false;
 }
 async function findMatch(){
+  if (coolLeft()) return showCool();
   if (!db || !uid) return alertBox2("聊天室還在連線中", "等幾秒再按一次喔～如果一直進不去，請重新整理頁面試試看。");
   // 還沒連上：先顯示「正在連線」，最多等 20 秒（網路慢或 Safari 改用備用連線方式都需要時間）
   if (!wantOnline || idleOff) goLive();
@@ -812,7 +813,24 @@ function ended(reason, skipped){
   $("b-next").textContent = "找下一位";
 }
 function cleanup(){ offs.forEach(f => { try { f(); } catch(e){} }); offs = []; }
+// 規則：10 分鐘內自己按換人／離開（對方先走、檢舉都不算）第 3 次提醒，第 5 次要等 1 分鐘才能再配對
+const SKIP_WIN = 10 * 60000, SKIP_COOL = 60000;
+function countSkip(){
+  const now = Date.now(), list = store.get("les_skips", []).filter(t => now - t < SKIP_WIN);
+  list.push(now); store.set("les_skips", list);
+  if (list.length >= 5) { store.set("les_skips", []); store.set("les_cool", now + SKIP_COOL); }
+  else if (list.length === 3) setTimeout(() => alertBox2("妳最近換人換得有點快 🫣", "對方也是鼓起勇氣來聊天的，多給彼此 30 秒，說聲嗨試試看？"), 400);
+}
+function coolLeft(){ return Math.max(0, store.get("les_cool", 0) - Date.now()); }
+function showCool(){
+  show("s-profile");
+  const txt = () => "先休息一下下，" + Math.ceil(coolLeft() / 1000) + " 秒後就能繼續配對 🌙";
+  sheet("<h2>休息一下下</h2><p class='muted' id='cool-t' style='margin:0 0 14px'>" + txt() + "</p><button class='btn' data-x='1'>好</button>");
+  const tm = setInterval(() => { const el = $("cool-t"); if (!el || !coolLeft()) { clearInterval(tm); if (el) el.textContent = "可以繼續配對囉 💛"; return; } el.textContent = txt(); }, 1000);
+  $("sheet").onclick = e => { if (e.target.closest("button")) { clearInterval(tm); closeSheet(); } };
+}
 async function leave(reason){
+  if (roomId && reason !== "檢舉" && reason !== "清除資料") countSkip();
   if (roomId) logChat(reason || "按離開");
   const id = roomId; cleanup(); roomId = null; setPresence("b"); store.set("les_room", null);
   if (id) {
