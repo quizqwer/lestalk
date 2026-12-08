@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>關於我們｜LEStalk 女同匿名聊天室</title>
 <meta name="description" content="LEStalk 是「女同人格 × 測驗小站」做的免費女同匿名聊天室：不用註冊、不保存對話、不販售資料，讓女生可以安心地找人聊聊天。">
-<link rel="canonical" href="https://quizqwer.github.io/lestalk/about.html">
+<link rel="canonical" href="https://lestalktw.com/about.html">
 <meta property="og:title" content="關於我們｜LEStalk 女同匿名聊天室">
 <meta property="og:description" content="LEStalk 是「女同人格 × 測驗小站」做的免費女同匿名聊天室：不用註冊、不保存對話、不販售資料，讓女生可以安心地找人聊聊天。">
-<meta property="og:url" content="https://quizqwer.github.io/lestalk/about.html">
-<meta property="og:image" content="https://quizqwer.github.io/lestalk/assets/og.png">
+<meta property="og:url" content="https://lestalktw.com/about.html">
+<meta property="og:image" content="https://lestalktw.com/assets/og.png">
 <meta property="og:locale" content="zh_TW">
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <meta name="color-scheme" content="light dark">
@@ -33,9 +33,13 @@ a{color:var(--accent)}
 .icon-btn{width:34px;height:34px;border-radius:50%;background:var(--surface);border:1px solid var(--line);font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 .group{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
 .group h2{margin:0 0 10px;font-size:13px;letter-spacing:.06em;color:var(--accent)}
-details{background:var(--bg);border-radius:16px;padding:14px 16px;margin:0 0 10px}
+details{background:var(--bg);border-radius:16px;padding:16px;margin:0 0 10px;transition:background .2s}
 summary{cursor:pointer;font-weight:700;font-size:16px;line-height:1.5;list-style:none;display:flex;gap:10px;align-items:baseline}
 summary::-webkit-details-marker{display:none}
+summary span{flex:1;text-wrap:balance}
+summary::after{content:"";flex:none;align-self:center;width:9px;height:9px;border-right:2.5px solid var(--soft);border-bottom:2.5px solid var(--soft);transform:translateY(-3px) rotate(45deg);transition:transform .2s;margin-right:4px}
+details[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+details[open]{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line)}
 summary::before{content:"Q";flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;transform:translateY(-1px)}
 details p{margin:8px 0 0 32px;line-height:1.75;font-size:15px;color:var(--ink)}
 .cta{display:block;text-align:center;margin:22px 0 0;padding:14px;border-radius:999px;background:#3c6e63;color:#fff;font-weight:900;text-decoration:none}
