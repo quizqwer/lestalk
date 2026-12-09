@@ -761,17 +761,17 @@ function openRoom(id){
     if (back) { sys("已經回到剛剛的聊天室 👋"); return; }
     sys("配對成功，跟 " + callName(peer) + " 打聲招呼吧 👋");
     sys("⚠️ 不要匯款、不要給帳戶或證件、不要點陌生連結。有人提投資、借錢、點數，請直接檢舉。", true);
-    sys("沒話聊的時候，按輸入框左邊的 🎲 抽一個破冰題目，兩個人一起回答 💬"); $("b-q").classList.add("pulse"); setTimeout(() => $("b-q").classList.remove("pulse"), 5200);
+    sys("沒話聊的時候，按輸入框左邊的 🎲 抽一個破冰題目，兩個人一起回答 💬\n💡 點一下訊息，就可以回覆那一則"); $("b-q").classList.add("pulse"); setTimeout(() => $("b-q").classList.remove("pulse"), 5200);
   });
   const msgs = room.child("messages");
-  let maleHinted = false, scamHinted = false; const openedAt = Date.now();
+  let maleHinted = false, scamHinted = false, replyTipped = false; const openedAt = Date.now();
   const hintFor = t => {
     if (!maleHinted && MALE_RE.test(t)) { maleHinted = true; sys("🔎 感應到關鍵詞，如果覺得對方不是女生，可以檢舉「疑似男生或冒充身分」", true); }
     if (!scamHinted && SCAM_RE.test(t)) { scamHinted = true; sys("⚠️ 提到投資、匯款、加 LINE 的，很可能是詐騙，請小心，不要給錢或個資", true); }
   };
   lastIncoming = ""; peerRead = ""; $("typing").innerHTML = "";
   lastMsgAt = Date.now();
-  const add = msgs.on("child_added", s => { const v = s.val(); if (v) { lastMsgAt = Date.now(); msgCount++; bubble(v, s.key); if (v.u !== uid) { lastIncoming = s.key; markRead(); if (!v.q && (v.ts || 0) > openedAt - 10000) hintFor(v.t || ""); } } });
+  const add = msgs.on("child_added", s => { const v = s.val(); if (v) { lastMsgAt = Date.now(); msgCount++; bubble(v, s.key); if (msgCount === 10 && !replyTipped && (v.ts || 0) > openedAt - 10000) { replyTipped = true; sys("💡 小提醒：點一下訊息，就可以回覆那一則"); } if (v.u !== uid) { lastIncoming = s.key; markRead(); if (!v.q && (v.ts || 0) > openedAt - 10000) hintFor(v.t || ""); } } });
   // 輸入中：對方在打字時顯示「正在輸入…」
   room.child("hb").set(TS).catch(() => {});
   const hbTimer = setInterval(() => { if (roomId === id) { room.child("hb").set(TS).catch(() => {}); const sv = store.get("les_room", null); if (sv && sv.id === id) store.set("les_room", { ...sv, t: Date.now() }); } }, 120000); // 每 2 分鐘報一次「還有人在」
