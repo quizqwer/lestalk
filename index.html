@@ -1039,9 +1039,9 @@ $("b-report").addEventListener("click", () => {
       $("sheet").onclick = e2 => { const b2 = e2.target.closest("button"); if (b2 && b2.dataset.k) finish(b2.dataset.k === "1"); };
       };
       // 二次確認：檢舉後會馬上離開，而且之後再也配不到她，先問一次
-      const other = reason === "其他";
+      const male = reason === "疑似男生或冒充身分", other = reason === "其他" || male; // 「疑似男生」也要寫理由，避免亂檢舉
       sheet("<h2>確定要檢舉 " + esc(callName(peer)) + " 嗎？</h2><p class='muted' style='margin:0 0 14px'>原因：" + esc(reason) + "<br>檢舉後會馬上離開這段聊天，<br>之後也不會再配到她。</p>" +
-        (other ? "<label class='f' for='rep-d'>請簡單說明原因（必填）</label><textarea id='rep-d' rows='2' maxlength='60' placeholder='例如：一直講讓人不舒服的話'></textarea><p id='rep-err' class='hide' style='color:#c0392b;font-size:13px;margin:4px 0 8px'>請寫一下原因，站長才知道發生什麼事</p>" : "") +
+        (other ? "<label class='f' for='rep-d'>" + (male ? "為什麼覺得她不是女生？（必填）" : "請簡單說明原因（必填）") + "</label><textarea id='rep-d' rows='2' maxlength='60' placeholder='" + (male ? "例如：自己說是男生、聲音或照片是男生" : "例如：一直講讓人不舒服的話") + "'></textarea><p id='rep-err' class='hide' style='color:#c0392b;font-size:13px;margin:4px 0 8px'>請寫一下原因，站長才知道發生什麼事</p>" : "") +
         "<button class='btn' data-c='1' style='background:var(--warn)'>確定檢舉</button><button class='btn ghost' data-c='0'>先不要，繼續聊</button>");
       $("sheet").onclick = e3 => { const b3 = e3.target.closest("button"); if (!b3) return;
         if (b3.dataset.c !== "1") return closeSheet();
