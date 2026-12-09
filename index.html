@@ -693,6 +693,8 @@ function openRoom(id){
     peerUid = Object.keys(r.members).find(k => k !== uid); peer = r.profiles[peerUid] || {};
     recent.push(peerUid); if (recent.length > 5) recent.shift();
     $("peer-name").textContent = peer.name || LAZY;
+    // 新的聊天室：清掉上一段留下的「已換人／已離開」（拿掉在線狀態後，這裡不會再被蓋掉）
+    $("peer-status").className = "pstat"; $("peer-status").textContent = "";
     $("peer-tags").innerHTML = [peer.age, peer.region].filter(Boolean).map(t => "<span class='tag'>" + esc(t) + "</span>").join("") + (peer.ids || []).map(t => "<span class='tag id'>" + esc(t) + "</span>").join("");
     $("peer-intro").textContent = peer.intro || "";
     if (back) { sys("已經回到剛剛的聊天室 👋"); return; }
