@@ -45,6 +45,11 @@ details[open] summary::after{transform:translateY(2px) rotate(-135deg)}
 details[open]{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line)}
 summary::before{content:"Q";flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;transform:translateY(-1px)}
 details p{margin:10px 34px 2px 32px;line-height:1.75;font-size:15px;color:var(--ink);text-align:left}
+.ans{margin:10px 10px 2px 32px;text-align:left}
+.ans .lead-a{margin:0;font-weight:800;font-size:15.5px;line-height:1.6;color:var(--accent)}
+.ans ul{margin:8px 0 0;padding:0;list-style:none}
+.ans li{text-align:left;text-justify:auto;position:relative;padding-left:16px;margin:5px 0;font-size:14.5px;line-height:1.65;color:var(--ink)}
+.ans li::before{content:"";position:absolute;left:2px;top:.68em;width:6px;height:6px;border-radius:50%;background:var(--soft);opacity:.7}
 .cta{display:block;text-align:center;margin:22px 0 0;padding:14px;border-radius:999px;background:#3c6e63;color:#fff;font-weight:900;text-decoration:none}
 p,li{text-align:justify;text-justify:inter-character;line-break:strict} h1,h2,h3{text-wrap:balance}
 .site-foot{margin:26px 0 6px;text-align:center;border-top:1px solid var(--line);padding-top:16px}
@@ -74,26 +79,26 @@ p,li{text-align:justify;text-justify:inter-character;line-break:strict} h1,h2,h3
     <h1>常見問題</h1>
     <p class="muted">關於 LEStalk 女同匿名聊天室，大家最常問的問題。</p>
     <section class="group"><h2>認識 LEStalk</h2>
-    <details><summary><span>LEStalk 是什麼？</span></summary><p>LEStalk 是給女同志、雙性戀與酷兒女生的匿名聊天室。系統會隨機幫妳配對一位聊天對象，一對一聊天。</p></details>
-    <details><summary><span>LEStalk 是女同聊天室嗎？</span></summary><p>是。LEStalk 是給女同、女同志的匿名聊天室，也歡迎雙性戀、酷兒和還在探索的女生。不用註冊，打開網頁就能和其他女生一對一聊天。</p></details>
-    <details><summary><span>誰可以使用？</span></summary><p>滿 18 歲的女生都歡迎，不管是女同、雙性戀、酷兒，還是正在探索自己的人。</p></details>
-    <details><summary><span>有推薦的女同線上聊天網站嗎？</span></summary><p>可以試試 LEStalk。它是專門給女生的女同聊天室，打開網頁就能和其他女同志匿名線上聊天，不用註冊、不用下載 App，也不用公開照片。</p></details>
-    <details><summary><span>在哪裡可以認識女同志朋友？</span></summary><p>可以試試 LEStalk。免費、匿名、不用註冊，打開網頁填一張小卡就能隨機配對，一對一和其他女同志、雙性戀與酷兒女生聊天，從聊天開始慢慢認識新朋友。</p></details>
-    <details><summary><span>LEStalk 跟交友軟體有什麼不一樣？</span></summary><p>LEStalk 不用註冊、不放照片、不用滑卡，打開就能配對聊天，聊天結束訊息就刪除。比較適合想先輕鬆聊聊、慢慢認識女同志朋友的人。</p></details>
+    <details><summary><span>LEStalk 是什麼？</span></summary><div class="ans"><p class="lead-a">女生專屬的匿名一對一聊天室。</p><ul><li>給女同志、雙性戀、酷兒女生</li><li>系統隨機配對，一次聊一個人</li></ul></div></details>
+    <details><summary><span>LEStalk 是女同聊天室嗎？</span></summary><div class="ans"><p class="lead-a">是。</p><ul><li>也歡迎雙性戀、酷兒、還在探索的女生</li><li>不用註冊，打開網頁就能聊</li></ul></div></details>
+    <details><summary><span>誰可以使用？</span></summary><div class="ans"><p class="lead-a">滿 18 歲的女生。</p><ul><li>女同、雙性戀、酷兒、正在探索的都歡迎</li></ul></div></details>
+    <details><summary><span>有推薦的女同線上聊天網站嗎？</span></summary><div class="ans"><p class="lead-a">可以試試 LEStalk。</p><ul><li>專門給女生的女同聊天室</li><li>不用註冊、不用下載、不用放照片</li></ul></div></details>
+    <details><summary><span>在哪裡可以認識女同志朋友？</span></summary><div class="ans"><p class="lead-a">可以從 LEStalk 開始。</p><ul><li>免費、匿名、不用註冊</li><li>填一張小卡就能隨機配對，從聊天開始慢慢認識</li></ul></div></details>
+    <details><summary><span>LEStalk 跟交友軟體有什麼不一樣？</span></summary><div class="ans"><p class="lead-a">不用滑卡，打開就聊。</p><ul><li>不註冊、不放照片</li><li>聊完訊息就刪除，適合想先輕鬆聊聊的人</li></ul></div></details>
     </section>
     <section class="group"><h2>開始使用</h2>
-    <details><summary><span>需要註冊或下載 App 嗎？</span></summary><p>不用。用手機或電腦打開網頁，填一張小卡（暱稱、年紀、地區、自我介紹）就能開始配對。</p></details>
-    <details><summary><span>要付費嗎？</span></summary><p>完全免費。</p></details>
+    <details><summary><span>需要註冊或下載 App 嗎？</span></summary><div class="ans"><p class="lead-a">不用。</p><ul><li>手機、電腦打開網頁就能用</li><li>填暱稱、年紀、地區、自介就能配對</li></ul></div></details>
+    <details><summary><span>要付費嗎？</span></summary><div class="ans"><p class="lead-a">完全免費。</p></div></details>
     </section>
     <section class="group"><h2>聊天中</h2>
-    <details><summary><span>不小心換人或離開了，可以把她找回來嗎？</span></summary><p>沒辦法，對不起 🥲 為了保護大家的匿名，網站不會記下妳們是誰，聊天結束後對話也會刪除，所以找不回來。聊得來的話，可以在聊天時自己決定要不要交換聯絡方式。現在按「換人」和「離開」都會先跟妳確認一次，比較不會手滑。</p></details>
-    <details><summary><span>可以拿到對方的資料或聯絡方式嗎？</span></summary><p>不行，站長也查不到。網站只知道一組隨機的匿名代碼，沒有電話、Email 或任何帳號。想保持聯絡，要在聊天時雙方都同意再交換。建議先多聊幾句再決定，也不要一下子給太多個人資料。</p></details>
-    <details><summary><span>對方好像離開了，我要等她嗎？</span></summary><p>都可以，由妳決定。只要沒有人按「離開」或「換人」，聊天室就會一直保留，她回來就能接著聊（兩個人都超過 7 天沒打開才會清掉）。不想等的話，隨時可以按「換人」。</p></details>
-    <details><summary><span>重新整理網頁，聊天會不見嗎？</span></summary><p>不會。只要沒有人按「離開」或「換人」，重新打開 lestalktw.com 就會自動回到原本的聊天室。請用同一支手機、同一個瀏覽器打開；用無痕模式，或 IG、Threads、LINE 裡面的瀏覽器，關掉後可能就回不去了。</p></details>
+    <details><summary><span>不小心換人或離開了，可以把她找回來嗎？</span></summary><div class="ans"><p class="lead-a">找不回來，對不起 🥲</p><ul><li>為了匿名，網站不會記下妳們是誰</li><li>現在按「換人」「離開」都會先確認一次</li><li>聊得來的話，記得在聊天時自己交換聯絡方式</li></ul></div></details>
+    <details><summary><span>可以拿到對方的資料或聯絡方式嗎？</span></summary><div class="ans"><p class="lead-a">不行，站長也查不到。</p><ul><li>網站只有一組隨機的匿名代碼</li><li>想保持聯絡，要雙方都同意再交換</li><li>建議多聊幾句再決定</li></ul></div></details>
+    <details><summary><span>對方好像離開了，我要等她嗎？</span></summary><div class="ans"><p class="lead-a">由妳決定。</p><ul><li>沒人按「離開」或「換人」，聊天室就會一直在</li><li>兩個人都 7 天沒打開，才會清掉</li><li>不想等 → 直接按「換人」</li></ul></div></details>
+    <details><summary><span>重新整理網頁，聊天會不見嗎？</span></summary><div class="ans"><p class="lead-a">不會。</p><ul><li>重新打開 lestalktw.com 就會自動回到聊天室</li><li>要用同一支手機、同一個瀏覽器</li><li>無痕模式、IG／Threads／LINE 裡開的瀏覽器，關掉可能就回不去了</li></ul></div></details>
     </section>
     <section class="group"><h2>安全與隱私</h2>
-    <details><summary><span>聊天紀錄會被保存嗎？</span></summary><p>不會。聊天結束後訊息就會刪除，網站不保存對話內容，也不會要妳留電話、Email 或社群帳號。</p></details>
-    <details><summary><span>遇到騷擾或詐騙怎麼辦？</span></summary><p>聊天中可以直接檢舉或換人，被 5 個不同的人檢舉，或被 2 個人檢舉未成年或疑似男生、3 個人檢舉詐騙，就不能再進來。提到匯款、投資、買點數、借錢的，幾乎都是詐騙，請不要相信。</p></details>
+    <details><summary><span>聊天紀錄會被保存嗎？</span></summary><div class="ans"><p class="lead-a">不會。</p><ul><li>聊完訊息就刪除</li><li>不會要妳留電話、Email、社群帳號</li></ul></div></details>
+    <details><summary><span>遇到騷擾或詐騙怎麼辦？</span></summary><div class="ans"><p class="lead-a">直接按「檢舉」或「換人」。</p><ul><li>被 5 個人檢舉 → 停權</li><li>未成年、疑似男生：2 人／詐騙：3 人 → 停權</li><li>提到匯款、投資、買點數、借錢，幾乎都是詐騙</li></ul></div></details>
     </section>
     <a class="cta" href="./">開始聊天</a>
   </div>
