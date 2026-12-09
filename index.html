@@ -389,10 +389,20 @@ async function tryResume(){
   if (!saved || !saved.id || Date.now() - (saved.t || 0) > ROOM_TTL) return store.set("les_room", null);
   try {
     const s = await db.ref("rooms/" + saved.id + "/members/" + uid).once("value");
-    if (!s.exists()) { store.set("les_room", null); return alertBox2("剛剛的聊天已經結束了", "妳不在的時候，對方按了「離開」或「換人」，所以聊天室已經刪除了。不是網站壞掉喔，可以重新配對找新的人聊 💬"); }
+    if (!s.exists()) return roomGone();
     const d = store.get("les_profile", null); if (d && d.p) { me = d.p; want = { any: true }; }
     resuming = true; openRoom(saved.id);
-  } catch(e) { store.set("les_room", null); }
+  } catch(e) {
+    // 聊天室被刪掉時，資料庫會回「沒有權限」：一樣要跟她說是對方先走的（之前這裡沒顯示說明，直接回首頁）
+    if (/permission/i.test(String((e && (e.code || e.message)) || ""))) return roomGone();
+    // 網路還沒連上：先不要丟掉，過幾秒再試
+    resumeTries = (resumeTries || 0) + 1; if (resumeTries <= 5) setTimeout(tryResume, 3000);
+  }
+}
+let resumeTries = 0;
+function roomGone(){
+  store.set("les_room", null);
+  alertBox2("剛剛的聊天已經結束了", "妳不在的時候，對方按了「離開」或「換人」，所以聊天室已經刪除了。不是網站壞掉喔，可以重新配對找新的人聊 💬");
 }
 let resuming = false;
 // ---------- 防止不小心滑掉：往回滑只會回上一步；聊天中會先問要不要離開 ----------
