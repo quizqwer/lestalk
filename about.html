@@ -19,7 +19,7 @@
 <meta name="theme-color" content="#f5f3ee">
 <script>(function(){ try { var t = JSON.parse(localStorage.getItem("les_theme")); var d = t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; if (d) document.documentElement.classList.add("dark"); } catch(e){} })();</script>
 <style>
-.story h3{margin:24px 0 6px;font-size:17px;line-height:1.4;color:var(--accent)}
+.story h3{margin:28px 0 8px;padding-left:11px;border-left:4px solid var(--accent);font-size:18.5px;font-weight:900;line-height:1.35;color:var(--ink)}
 .story p{margin:0 0 8px;font-size:15.5px;line-height:1.72;text-align:left;text-justify:auto}
 .story > p:last-child{margin-bottom:0}
 .story .hello{font-size:21px;font-weight:800;line-height:1.5;margin:6px 0 0;color:var(--ink)}
@@ -42,6 +42,12 @@
 html.dark .closing{background:rgba(95,163,146,.14)}
 .closing p{margin:6px 0;text-align:center}
 .closing .sign{color:var(--soft);font-size:14px;margin-top:10px}
+
+.closing,html.dark .closing{margin:34px 0 6px;padding:26px 16px 22px;background:none;border-radius:0;border-top:1px solid var(--line)}
+.closing .arc{display:block;width:46px;height:auto;margin:0 auto 14px}
+.closing .wish{margin:0;font-size:19px;font-weight:900;line-height:1.6;letter-spacing:.02em;color:var(--ink)}
+.closing .bar{display:block;width:26px;height:2px;border-radius:2px;background:var(--accent);margin:16px auto 10px}
+.closing .sign{margin:0;font-size:12.5px;font-weight:700;letter-spacing:.22em;color:var(--soft)}
 </style>
 <style>
 :root{--bg:#f5f3ee;--surface:#fff;--ink:#211f1c;--soft:#6b665d;--line:rgba(33,31,28,.12);--accent:#3c6e63;--warn:#b5523b}
@@ -136,7 +142,7 @@ p,li{text-align:justify;text-justify:inter-character;line-break:strict} h1,h2,h3
       <p>LEStalk 是為了很內向、很被動、不太愛出門的妳做的，也就是大家說的「幽靈人口」，就跟我一樣。如果妳也是這樣的人，沒關係，妳不用勉強自己變得外向。</p>
       <p>如果妳想認識女同志朋友、找個女生聊聊天，希望 LEStalk 能成為一個輕鬆開始的地方。</p>
 
-      <div class="closing"><p><b>希望在這裡，認識彼此能變得容易一點。</b></p><p class="sign">—— 站長</p></div>
+      <div class="closing"><svg class="arc" viewBox="0 0 64 34" aria-hidden="true"><g fill="none" stroke-width="3" stroke-linecap="round"><path d="M4,32 A28,28 0 0 1 60,32" stroke="#e8504a"/><path d="M9,32 A23,23 0 0 1 55,32" stroke="#f39a3c"/><path d="M14,32 A18,18 0 0 1 50,32" stroke="#f4cf47"/><path d="M19,32 A13,13 0 0 1 45,32" stroke="#5bb36a"/><path d="M24,32 A8,8 0 0 1 40,32" stroke="#4a90d9"/></g></svg><p class="wish">希望在這裡，<br>認識彼此能變得容易一點。</p><i class="bar"></i><p class="sign">LEStalk 站長</p></div>
     </div>
 
     <div class="sec">
