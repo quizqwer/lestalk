@@ -160,6 +160,15 @@ textarea{resize:none}
 .m{max-width:78%;padding:9px 13px;border-radius:18px;font-size:15.5px;word-break:break-word;white-space:pre-wrap}
 .m.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:6px}
 .m.them{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:6px}
+/* 回覆某一則訊息 */
+.m{cursor:pointer}.m .req{display:block;font-size:12.5px;line-height:1.45;padding:5px 9px;margin:-1px -3px 6px;border-radius:10px;border-left:3px solid currentColor;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m.me .req{background:rgba(255,255,255,.18)}.m.them .req{background:var(--surface2)}
+.m.flash{animation:mflash 1.4s}@keyframes mflash{0%,60%{box-shadow:0 0 0 3px rgba(169,143,75,.65)}100%{box-shadow:0 0 0 0 rgba(169,143,75,0)}}
+.ract{border:0;background:var(--surface2);color:var(--ink);font:inherit;font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;margin-top:-2px;cursor:pointer}
+.ract.me{align-self:flex-end}.ract.them{align-self:flex-start}
+#replybar{display:flex;align-items:center;gap:8px;margin:0 12px 6px;padding:8px 10px 8px 12px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:12px;font-size:13px;color:var(--soft)}
+#replybar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#replybar b{color:var(--accent)}
+#replybar button{border:0;background:none;font-size:16px;color:var(--soft);cursor:pointer;padding:2px 6px}
 .flag{align-self:flex-start;font-size:12px;color:var(--warn);margin-top:-4px}
 .seen{align-self:flex-end;font-size:11.5px;color:var(--soft);margin-top:-4px}
 .typing{font-size:12.5px;color:var(--soft);padding:0 16px 6px;min-height:20px}
@@ -317,6 +326,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
     <div><b id="end-title">對方已離開</b><span>這段對話已經刪除</span></div>
     <button type="button" class="btn" id="b-rematch">重新配對</button>
   </div>
+  <div id="replybar" class="hide"><span id="replytxt"></span><button type="button" id="replyx" aria-label="取消回覆">✕</button></div>
   <form class="composer" id="composer">
     <button type="button" class="qbtn" id="b-q" aria-label="抽一個破冰題目" title="沒話聊？抽一題">🎲</button>
     <textarea id="text" rows="1" maxlength="300" placeholder="說點什麼…" aria-label="訊息"></textarea>
@@ -717,7 +727,7 @@ function openRoom(id){
   chatStart = back && saved && saved.start ? saved.start : Date.now(); msgCount = 0; chatLogged = false; chatRoom = id;
   const room = db.ref("rooms/" + id);
   // 不再「一斷線就刪聊天室」：手機切 App、鎖螢幕、網路閃一下都會斷線，改成先標記「斷線」，7 天內回來都能繼續聊（網頁重新載入也會自動回到這間）
-  $("msgs").innerHTML = ""; show("chat"); contactTipShown = false;
+  $("msgs").innerHTML = ""; show("chat"); contactTipShown = false; clearReply();
   $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人"; $("endbar").classList.add("hide"); $("composer").classList.remove("hide");
   room.once("value", s => {
     const r = s.val(); if (!r) return ended();
@@ -804,6 +814,26 @@ function openRoom(id){
   setTimeout(fitChat, 50);
 }
 let contactTipShown = false, lastMsgAt = 0;
+// 回覆某一則：點訊息 → 出現「↩ 回覆」→ 輸入框上方顯示引用，送出時一起帶著
+let replyTo = null;
+function clearReply(){ replyTo = null; $("replybar").classList.add("hide"); document.querySelectorAll("#msgs .ract").forEach(e => e.remove()); }
+function setReply(el){
+  const u = el.dataset.u;
+  replyTo = { k: el.dataset.k, t: (el.dataset.t || "").replace(/\s+/g, " ").slice(0, 60), u };
+  $("replytxt").innerHTML = "<b>回覆 " + esc(u === uid ? "自己" : callName(peer)) + "</b>：" + esc(replyTo.t);
+  $("replybar").classList.remove("hide"); document.querySelectorAll("#msgs .ract").forEach(e => e.remove());
+  $("text").focus();
+}
+$("replyx").addEventListener("click", clearReply);
+$("msgs").addEventListener("click", e => {
+  const q = e.target.closest(".req");
+  if (q) { const t = $("msgs").querySelector('.m[data-k="' + q.dataset.to + '"]'); if (t) { t.scrollIntoView({ block: "center", behavior: "smooth" }); t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash"); } return; }
+  const a = e.target.closest(".ract"); if (a) { const m = $("msgs").querySelector('.m[data-k="' + a.dataset.k + '"]'); if (m) setReply(m); return; }
+  const m = e.target.closest(".m"); if (!m || !m.dataset.k || !roomId) return;
+  const had = m.nextElementSibling && m.nextElementSibling.classList.contains("ract");
+  document.querySelectorAll("#msgs .ract").forEach(x => x.remove()); if (had) return;
+  const b = document.createElement("button"); b.type = "button"; b.className = "ract " + (m.classList.contains("me") ? "me" : "them"); b.dataset.k = m.dataset.k; b.textContent = "↩ 回覆"; m.after(b);
+});
 // 因為離開畫面太久而自動結束
 function idleClosed(who){
   $("typing").innerHTML = ""; $("peer-status").className = "pstat gone";
@@ -826,7 +856,9 @@ function bubble(v, key){
     $("msgs").appendChild(c); $("msgs").scrollTop = $("msgs").scrollHeight; return;
   }
   const el = document.createElement("div");
-  el.className = "m " + (v.u === uid ? "me" : "them"); el.textContent = v.t; el.dataset.k = key || ""; $("msgs").appendChild(el);
+  el.className = "m " + (v.u === uid ? "me" : "them"); el.dataset.k = key || ""; el.dataset.u = v.u || "";
+  if (v.re && v.re.k) { const q = document.createElement("span"); q.className = "req"; q.dataset.to = v.re.k; q.textContent = (v.re.u === uid ? "妳" : callName(peer)) + "：" + v.re.t; el.appendChild(q); }
+  el.appendChild(document.createTextNode(v.t)); el.dataset.t = v.t; $("msgs").appendChild(el);
   if (v.u === uid) updateSeen();
   if (v.u !== uid && window.LES.MONEY_WORDS.test(v.t)) {
     const f = document.createElement("div"); f.className = "flag"; f.textContent = "⚠️ 對方提到金錢或連結，請小心詐騙"; $("msgs").appendChild(f);
@@ -868,7 +900,7 @@ function ended(reason, skipped){
   $("peer-status").className = "pstat gone"; $("peer-status").textContent = skipped ? "已換人" : "已離開";
   // 被換掉時不要冷冰冰的「已離開」
   sys(skipped ? "對方換人了，不是妳的問題，\n下一個會更好 💛" : "👋 " + callName(peer) + " 已經離開聊天室了", !skipped);
-  $("text").disabled = true; $("send").disabled = true;
+  $("text").disabled = true; $("send").disabled = true; clearReply();
   if (skipped) $("end-title").innerHTML = "對方換人了，不是妳的問題，<br>下一個會更好 💛"; else $("end-title").textContent = "👋 " + callName(peer) + " 已離開";
   $("endbar").classList.remove("hide"); $("composer").classList.add("hide");
   $("b-next").textContent = "找下一位";
@@ -907,7 +939,7 @@ function showCool(){
 async function leave(reason){
   if (roomId && reason !== "檢舉" && reason !== "清除資料") countSkip();
   if (roomId) logChat(reason || "按離開");
-  const id = roomId; cleanup(); roomId = null; setPresence("b"); store.set("les_room", null);
+  const id = roomId; cleanup(); roomId = null; setPresence("b"); store.set("les_room", null); clearReply();
   if (id) {
     // 先告訴對方「我離開了」，等一下下再刪掉聊天室，對方才收得到提示
     try { await db.ref("rooms/" + id + "/state/" + uid).set(reason === "換人" ? "skip" : "left"); } catch(e){}
@@ -930,7 +962,9 @@ $("composer").addEventListener("submit", e => {
   const st0 = (store.get("les_room", null) || {}).start || 0;
   if (Date.now() - st0 < 5 * 60000 && CONTACT_RE.test(t)) return sys("配對 5 分鐘後才能傳網址或 LINE ID，先多聊聊吧 🙂", true);
   lastSend = Date.now();
-  db.ref("rooms/" + roomId + "/messages").push({ u: uid, t: t.slice(0, window.LES.MAX_LEN), ts: TS });
+  const msg = { u: uid, t: t.slice(0, window.LES.MAX_LEN), ts: TS };
+  if (replyTo) msg.re = replyTo;
+  db.ref("rooms/" + roomId + "/messages").push(msg); clearReply();
   $("text").value = ""; $("text").style.height = "";
   clearTimeout(typingTimer); typingOn = false; setTyping(false);
 });
