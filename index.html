@@ -308,7 +308,7 @@ const QS = Object.entries(QCATS).flatMap(([c, l]) => l.map(t => ({ c: c, t: c.in
 const LAZY = "這個人懶得取名字";
 // 小卡（暱稱、自介）寫自己是男生就不能送出；「男生勿擾」這類不算
 const MALE_CARD_RE = /(?:我(?:是|就是)?男(?:生|的|性|人)?|男的|帥哥|哥哥)(?!勿|不要|退散|滾|別)/;
-const ROOM_TTL = 24 * 3600000; // 沒有人按離開的聊天室最多保留 24 小時
+const ROOM_TTL = 7 * 24 * 3600000; // 沒有人按離開的聊天室一直保留；兩個人都 7 天沒打開才清掉
 const QV = 3; // 排隊資料的版本號：舊版網頁沒有，會被跳過
 const callName = p => !p || !p.name || p.name === LAZY ? "對方" : p.name;
 const IS_ADMIN = new URLSearchParams(location.search).has("admin");
@@ -675,7 +675,7 @@ function openRoom(id){
   trapBack();
   chatStart = back && saved && saved.start ? saved.start : Date.now(); msgCount = 0; chatLogged = false; chatRoom = id;
   const room = db.ref("rooms/" + id);
-  // 不再「一斷線就刪聊天室」：手機切 App、鎖螢幕、網路閃一下都會斷線，改成先標記「斷線」，24 小時內回來都能繼續聊（網頁重新載入也會自動回到這間）
+  // 不再「一斷線就刪聊天室」：手機切 App、鎖螢幕、網路閃一下都會斷線，改成先標記「斷線」，7 天內回來都能繼續聊（網頁重新載入也會自動回到這間）
   $("msgs").innerHTML = ""; show("chat"); contactTipShown = false;
   $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人"; $("endbar").classList.add("hide"); $("composer").classList.remove("hide");
   room.once("value", s => {
@@ -717,7 +717,7 @@ function openRoom(id){
   offs.push(() => db.ref(".info/connected").off("value", conn));
   let offTimer = null;
   let peerSeen = false, awayTimer = null, wasAway = false, peerAwayAt = 0, offNoted = false;
-  // 規則：只要沒有人按離開或換人，聊天室就保留；24 小時都沒講話又都不在畫面上才自動結束
+  // 規則：只要沒有人按離開或換人，聊天室就一直保留；7 天都沒講話又都不在畫面上才自動結束
   const IDLE_END = ROOM_TTL;
   const idleTimer = setInterval(() => {
     if (roomId !== id) return;
@@ -742,13 +742,12 @@ function openRoom(id){
     if (v === "away") { if (!peerAwayAt) peerAwayAt = Date.now(); } else peerAwayAt = 0;
     clearTimeout(awayTimer); clearTimeout(offTimer);
     if (v === "off") {
-      peerSeen = true; wasAway = true; $("peer-status").className = "pstat away"; $("peer-status").textContent = "🌙 她暫時離開了…";
+      peerSeen = true; // 不顯示暫離：要不要等由她們自己決定
       offTimer = setTimeout(() => { if (roomId === id) { db.ref("rooms/" + id).remove().catch(() => {}); ended("對方斷線"); } }, ROOM_TTL);
     } else if (v === "here") {
-      peerSeen = true; $("peer-status").className = "pstat"; $("peer-status").textContent = "● 在線";
-      if (wasAway) sys(callName(peer) + " 回來了"); wasAway = false; offNoted = false;
+      peerSeen = true;
     } else if (v === "away") {
-      peerSeen = true; wasAway = true; $("peer-status").className = "pstat away"; $("peer-status").textContent = "🌙 她暫時離開了…";
+      peerSeen = true;
     } else if (v === "skip") { ended("對方換人", true);
     } else if (v === "left" || peerSeen) { ended(); }
   }, () => ended());   // 聊天室被刪掉（對方離開）時會讀不到 → 當作對方離開
@@ -768,12 +767,12 @@ function idleClosed(who){
   $("text").disabled = true; $("send").disabled = true; $("composer").classList.add("hide"); $("b-next").textContent = "找下一位";
   if (who === "self") {
     $("peer-status").textContent = "已結束";
-    sys("妳離開超過 24 小時，這段聊天已經自動結束了 🙏", true);
+    sys("這段聊天超過 7 天沒有人打開，已經自動結束了 🙏", true);
     $("end-title").textContent = "聊天已自動結束";
   } else {
-    $("peer-status").textContent = "暫時離開";
-    sys("對方離開超過 24 小時都沒有回來，聊天已經結束。\n不是妳的問題，下一個會更好 💛");
-    $("end-title").innerHTML = "對方暫時離開了，<br>下一個會更好 💛";
+    $("peer-status").textContent = "已結束";
+    sys("對方超過 7 天都沒有回來，聊天已經結束。\n不是妳的問題，下一個會更好 💛");
+    $("end-title").innerHTML = "對方很久沒有回來，<br>下一個會更好 💛";
   }
   $("endbar").classList.remove("hide");
 }
