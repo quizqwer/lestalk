@@ -115,16 +115,30 @@ textarea{resize:none}
 .wait{text-align:center;padding:40px 20px}
 .dots{display:inline-flex;gap:8px;margin:18px 0}.dots i{width:12px;height:12px;border-radius:50%;background:var(--accent);animation:b 1.2s infinite}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
 @keyframes b{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
-/* 等配對的動畫：一圈一圈往外擴散的雷達，讓人知道網站還在幫她找 */
-.radar{position:relative;width:132px;height:132px;margin:22px auto 16px}
-.radar span{position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:ring 2.4s ease-out infinite}
-.radar span:nth-child(2){animation-delay:.8s}.radar span:nth-child(3){animation-delay:1.6s}
-.radar b{position:absolute;inset:42px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-size:22px;box-shadow:0 6px 18px rgba(60,110,99,.25);animation:hb 1.6s ease-in-out infinite}
-@keyframes ring{0%{transform:scale(.35);opacity:.85}100%{transform:scale(1);opacity:0}}
-@keyframes hb{50%{transform:scale(1.08)}}
+/* 等配對的動畫：平面的土黃色小星球，星環一圈一圈往外擴散，兩顆小衛星繞圈 */
+.sky{position:relative;width:220px;height:190px;margin:16px auto 6px}
+.sky .sp{position:absolute;width:10px;height:10px;animation:tw 2.8s ease-in-out infinite}.sky .sp.sm{width:7px;height:7px}.sky .sp.xs{width:6px;height:6px}
+.sky .sp::before{content:"";position:absolute;inset:0;background:#d9c58f;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+@keyframes tw{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1)}}
+.sky .orbit{position:absolute;left:50%;top:50%;width:176px;height:176px;margin:-88px 0 0 -88px;border-radius:50%;border:1.5px dashed #d6e6e1}
+.sky .moon{position:absolute;left:50%;top:50%;width:176px;height:176px;margin:-88px 0 0 -88px;animation:spin 10s linear infinite}
+.sky .moon b{position:absolute;left:50%;top:-6px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#d9c58f}
+.sky .moon.m2{animation-duration:15s;animation-direction:reverse}.sky .moon.m2 b{background:#9cc6bb;width:9px;height:9px;margin-left:-4.5px;top:-4.5px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sky .bob{position:absolute;inset:0;animation:float 4s ease-in-out infinite}@keyframes float{50%{transform:translateY(-4px)}}
+.sky .waves{position:absolute;inset:0}
+.sky .wave{position:absolute;left:50%;top:50%;width:118px;height:30px;margin:-15px 0 0 -59px;border-radius:50%;border:2px solid #e2cf98;opacity:0;animation:wave 3s ease-out infinite}
+.sky .wave:nth-child(2){animation-delay:1s}.sky .wave:nth-child(3){animation-delay:2s}
+@keyframes wave{0%{transform:rotate(-18deg) scale(1);opacity:.9}100%{transform:rotate(-18deg) scale(1.75);opacity:0}}
+.sky .planet{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;background:#dcc283;overflow:hidden}
+.sky .planet::before{content:"";position:absolute;left:-10%;right:-10%;top:30%;height:14%;background:#cfb26f;transform:rotate(-18deg)}
+.sky .planet::after{content:"";position:absolute;left:-10%;right:-10%;top:58%;height:9%;background:#cfb26f;transform:rotate(-18deg)}
+.sky .pring{position:absolute;left:50%;top:50%;width:118px;height:30px;margin:-15px 0 0 -59px;border-radius:50%;border:3px solid #ead9a8;transform:rotate(-18deg)}
+.sky .pring.back{clip-path:inset(0 0 50% 0)}.sky .pring.front{clip-path:inset(50% 0 0 0)}
+@media (prefers-reduced-motion:reduce){.sky .moon,.sky .bob{animation:none}.sky .wave{animation-duration:6s}}
+#wait-s.quote{color:var(--accent);font-weight:600;font-size:15px;line-height:1.7}
 #wait-s{display:inline-block;transition:opacity .35s}
 .wait-clock{margin:8px 0 0;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
-@media (prefers-reduced-motion:reduce){.radar span{animation-duration:4.8s}.radar b{animation:none}}
 .cool-bar{height:8px;border-radius:99px;background:var(--line,#e6e1d8);overflow:hidden;margin:4px 0 16px}.cool-bar i{display:block;height:100%;background:var(--accent);transition:width 1s linear}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* 聊天 */
@@ -259,8 +273,12 @@ html.modal-open,html.modal-open body{overflow:hidden}
 <main id="s-wait" class="wrap hide">
   <div class="card wait">
     <h2 id="wait-t">正在幫妳找聊天對象</h2>
-    <div class="radar" aria-hidden="true"><span></span><span></span><span></span><b>💬</b></div>
-    <p class="muted"><span id="wait-s">配對成功會馬上進入聊天室</span><span id="wait-q"></span></p>
+    <div class="sky" aria-hidden="true">
+      <i class="sp" style="left:14px;top:26px"></i><i class="sp" style="left:196px;top:18px;animation-delay:.9s"></i><i class="sp sm" style="left:26px;top:150px;animation-delay:1.5s"></i><i class="sp sm" style="left:200px;top:140px;animation-delay:.4s"></i><i class="sp xs" style="left:120px;top:0;animation-delay:2s"></i>
+      <div class="orbit"></div><div class="moon"><b></b></div><div class="moon m2"><b></b></div>
+      <div class="bob"><div class="waves"><i class="wave"></i><i class="wave"></i><i class="wave"></i></div><div class="pring back"></div><div class="planet"></div><div class="pring front"></div></div>
+    </div>
+    <p class="muted"><span id="wait-s" class="quote">請慢下來，保有一點耐心 🌙</span><span id="wait-q"></span></p>
     <p class="wait-clock" id="wait-clock">已經找了 0:00</p>
     <p class="muted hide" id="wait-long" style="margin-top:12px">現在大部分人都在聊天中，可能要等一下下 🙏<br>歡迎多多分享給朋友，人越多越快配到 💬</p>
     <button class="btn ghost" id="cancel" style="margin-top:14px">回上一步</button>
@@ -866,7 +884,7 @@ function countSkip(){
 }
 function coolLeft(){ return Math.max(0, store.get("les_cool", 0) - Date.now()); }
 // 等配對時：計時器＋輪流換的小字，讓人一眼看出網站還在動
-const WAIT_TIPS = ["配對成功會馬上進入聊天室", "正在看看誰也在找人聊天…", "有人聊完就會馬上配給妳", "緣分正在路上 💫", "可以先想想要聊什麼 ☺️"];
+const WAIT_TIPS = ["請慢下來，保有一點耐心 🌙","對的人，會在對的時機出現 ✨","好的相遇，值得多等一下","先深呼吸，緣分正在路上","每一次等待，都是在靠近","不急，星星也是慢慢亮起來的","也許下一個，就是聊得來的她","喜歡的人，值得慢慢遇見","給彼此一點時間，故事才會開始","妳很好，值得被好好認識 💛","慢慢來，好的人不會走散","宇宙正在幫妳安排一場剛好的相遇 🪐","等待的時候，也記得對自己溫柔一點","每顆星星，都在找另一顆星星 ✨","剛剛好的她，可能也正在等妳","聊得來的人，值得多等一會兒","先放鬆肩膀，喝口水吧 🍵","緣分不趕時間，我們也不用急","下一次打招呼，也許就是故事的開始","這裡的每個人，都在等一個好好聊天的人 💬"];
 function startWaitAnim(){
   clearInterval(window._wa); const t0 = Date.now(); let n = 0;
   const tick = () => {
