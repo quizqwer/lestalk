@@ -115,6 +115,17 @@ textarea{resize:none}
 .wait{text-align:center;padding:40px 20px}
 .dots{display:inline-flex;gap:8px;margin:18px 0}.dots i{width:12px;height:12px;border-radius:50%;background:var(--accent);animation:b 1.2s infinite}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
 @keyframes b{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+/* 等配對的動畫：一圈一圈往外擴散的雷達，讓人知道網站還在幫她找 */
+.radar{position:relative;width:132px;height:132px;margin:22px auto 16px}
+.radar span{position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:ring 2.4s ease-out infinite}
+.radar span:nth-child(2){animation-delay:.8s}.radar span:nth-child(3){animation-delay:1.6s}
+.radar b{position:absolute;inset:42px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-size:22px;box-shadow:0 6px 18px rgba(60,110,99,.25);animation:hb 1.6s ease-in-out infinite}
+@keyframes ring{0%{transform:scale(.35);opacity:.85}100%{transform:scale(1);opacity:0}}
+@keyframes hb{50%{transform:scale(1.08)}}
+#wait-s{display:inline-block;transition:opacity .35s}
+.wait-clock{margin:8px 0 0;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.radar span{animation-duration:4.8s}.radar b{animation:none}}
+.cool-bar{height:8px;border-radius:99px;background:var(--line,#e6e1d8);overflow:hidden;margin:4px 0 16px}.cool-bar i{display:block;height:100%;background:var(--accent);transition:width 1s linear}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* 聊天 */
 #chat{position:fixed;top:0;left:0;right:0;height:100%;height:100dvh;display:flex;flex-direction:column;background:var(--bg);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -248,8 +259,9 @@ html.modal-open,html.modal-open body{overflow:hidden}
 <main id="s-wait" class="wrap hide">
   <div class="card wait">
     <h2 id="wait-t">正在幫妳找聊天對象</h2>
-    <div class="dots"><i></i><i></i><i></i></div>
+    <div class="radar" aria-hidden="true"><span></span><span></span><span></span><b>💬</b></div>
     <p class="muted"><span id="wait-s">配對成功會馬上進入聊天室</span><span id="wait-q"></span></p>
+    <p class="wait-clock" id="wait-clock">已經找了 0:00</p>
     <p class="muted hide" id="wait-long" style="margin-top:12px">現在大部分人都在聊天中，可能要等一下下 🙏<br>歡迎多多分享給朋友，人越多越快配到 💬</p>
     <button class="btn ghost" id="cancel" style="margin-top:14px">回上一步</button>
   </div>
@@ -510,7 +522,7 @@ async function findMatch(){
   // 還沒連上：先顯示「正在連線」，最多等 20 秒（網路慢或 Safari 改用備用連線方式都需要時間）
   if (!wantOnline || idleOff) goLive();
   if (!connected) {
-    show("s-wait"); $("wait-t").textContent = "正在連線…"; $("wait-q").textContent = ""; $("wait-long").classList.add("hide");
+    show("s-wait"); $("wait-t").textContent = "正在連線…"; $("wait-q").textContent = ""; $("wait-long").classList.add("hide"); startWaitAnim();
     for (let i = 0; i < 100 && !connected; i++) await new Promise(r => setTimeout(r, 200));
     if (!connected) {
       show("s-profile");
@@ -526,7 +538,8 @@ async function findMatch(){
   if (await isBanned()) return show("s-banned");
   trapBack(); show("s-wait"); $("wait-t").textContent = "正在幫妳找聊天對象"; setPresence("w"); waitStarted = Date.now();
   $("wait-q").textContent = "";
-  $("wait-long").classList.add("hide"); clearTimeout(window._lt); window._lt = setTimeout(() => $("wait-long").classList.remove("hide"), 30000);
+  $("wait-long").classList.add("hide"); clearTimeout(window._lt); window._lt = setTimeout(() => $("wait-long").classList.remove("hide"), 60000);
+  startWaitAnim();
   offs.push(unwatchQueue); await watchQueue();
   // 小卡先放好（只有配到我的人讀得到），配對時雙方都讀得到彼此的小卡
   const qp = db.ref("qp/" + uid); qp.onDisconnect().remove(); await qp.set(me);
@@ -852,11 +865,25 @@ function countSkip(){
   else if (list.length === 3) setTimeout(() => alertBox2("妳最近換人換得有點快 🫣", "對方也是鼓起勇氣來聊天的，多給彼此 30 秒，說聲嗨試試看？"), 400);
 }
 function coolLeft(){ return Math.max(0, store.get("les_cool", 0) - Date.now()); }
+// 等配對時：計時器＋輪流換的小字，讓人一眼看出網站還在動
+const WAIT_TIPS = ["配對成功會馬上進入聊天室", "正在看看誰也在找人聊天…", "有人聊完就會馬上配給妳", "緣分正在路上 💫", "可以先想想要聊什麼 ☺️"];
+function startWaitAnim(){
+  clearInterval(window._wa); const t0 = Date.now(); let n = 0;
+  const tick = () => {
+    if ($("s-wait").classList.contains("hide")) return clearInterval(window._wa);
+    const sec = Math.floor((Date.now() - t0) / 1000);
+    $("wait-clock").textContent = "已經找了 " + Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+    if (sec > 0 && sec % 4 === 0) { const el = $("wait-s"); el.style.opacity = 0; setTimeout(() => { n = (n + 1) % WAIT_TIPS.length; el.textContent = WAIT_TIPS[n]; el.style.opacity = 1; }, 350); }
+  };
+  $("wait-s").textContent = WAIT_TIPS[0]; $("wait-s").style.opacity = 1; tick(); window._wa = setInterval(tick, 1000);
+}
 function showCool(){
   show("s-profile");
-  const txt = () => "先休息一下下，" + Math.ceil(coolLeft() / 1000) + " 秒後就能繼續配對 🌙";
-  sheet("<h2>休息一下下</h2><p class='muted' id='cool-t' style='margin:0 0 14px'>" + txt() + "</p><button class='btn' data-x='1'>好</button>");
-  const tm = setInterval(() => { const el = $("cool-t"); if (!el || !coolLeft()) { clearInterval(tm); if (el) el.textContent = "可以繼續配對囉 💛"; return; } el.textContent = txt(); }, 1000);
+  const txt = () => "還有 " + Math.ceil(coolLeft() / 1000) + " 秒就能繼續配對";
+  const pct = () => Math.round(100 - coolLeft() / SKIP_COOL * 100) + "%";
+  sheet("<h2>先休息一下下 🌙</h2><p class='muted' style='margin:0 0 10px'>妳 10 分鐘內換了 5 次人，所以要先休息 1 分鐘。這不是當機，也不是被停權喔，時間到就能繼續配對。</p>" +
+    "<div class='cool-bar'><i id='cool-bar' style='width:" + pct() + "'></i></div><p class='muted' id='cool-t' style='margin:0 0 14px;font-weight:700'>" + txt() + "</p><button class='btn' data-x='1'>好</button>");
+  const tm = setInterval(() => { const el = $("cool-t"), bar = $("cool-bar"); if (bar) bar.style.width = pct(); if (!el || !coolLeft()) { clearInterval(tm); if (el) el.textContent = "可以繼續配對囉 💛"; if (bar) bar.style.width = "100%"; return; } el.textContent = txt(); }, 1000);
   $("sheet").onclick = e => { if (e.target.closest("button")) { clearInterval(tm); closeSheet(); } };
 }
 async function leave(reason){
