@@ -300,7 +300,9 @@ html.modal-open,html.modal-open body{overflow:hidden}
 <main id="s-banned" class="wrap hide">
   <div class="card">
     <h2>暫時無法進入聊天室</h2>
-    <p style="margin:0">這個匿名代碼被太多人檢舉，已經不能再使用 LEStalk。如果妳覺得是誤會，可以按下方「回報給站長」申訴，或私訊「女同人格」Threads 帳號說明。</p>
+    <p style="margin:0">這個匿名代碼被太多人檢舉，已經不能再使用 LEStalk。如果妳覺得是誤會，可以按下面的「停權申訴」，站長看到會幫妳查。</p>
+    <p class="muted" style="margin:12px 0 0;font-size:13px;word-break:break-all">妳的匿名代碼：<b id="ban-code">—</b></p>
+    <button type="button" class="btn" id="b-appeal" style="margin-top:14px">停權申訴</button>
   </div>
   <button type="button" class="fb-link" data-fb="1">回報給站長</button>
 </main>
@@ -367,7 +369,7 @@ applyTheme();
 
 $("p-ids").innerHTML = IDS.map(t => "<label class='chip'><input type='checkbox' value='" + t + "'><span>" + t + "</span></label>").join("");
 const checked = id => [...document.querySelectorAll("#" + id + " input:checked")].map(i => i.value);
-const show = id => ["s-gate","s-profile","s-wait","s-banned","chat"].forEach(s => $(s).classList.toggle("hide", s !== id));
+const show = id => { ["s-gate","s-profile","s-wait","s-banned","chat"].forEach(s => $(s).classList.toggle("hide", s !== id)); if (id === "s-banned" && uid) $("ban-code").textContent = uid; };
 
 // 帶回上次填的小卡（只存在這支手機）
 const saved = store.get("les_profile", null);
@@ -1000,7 +1002,7 @@ $("b-report").addEventListener("click", () => {
   $("sheet").onclick = async e => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.r) {
-      const reason = b.dataset.r, target = peerUid, room = roomId;
+      const reason = b.dataset.r, target = peerUid, room = roomId; let detail = "";
       const finish = async keep => {
         blocked.add(target); store.set("les_blocked", [...blocked]);
         // 兒少性剝削防制條例第 8 條：疑似未成年、騷擾或色情的檢舉，檢舉人可選擇附上最近 20 則訊息存證（只保存 180 天、只提供給警察或司法機關）
@@ -1009,7 +1011,7 @@ $("b-report").addEventListener("click", () => {
           const msgs = []; snap.forEach(c => { const v = c.val(); if (v && v.t) msgs.push({ u: v.u === uid ? "reporter" : "reported", t: String(v.t).slice(0, 300), ts: v.ts || 0 }); });
           await db.ref("evidence/" + target + "/" + uid).set({ r: reason, ts: TS, room: room, msgs: msgs.length ? msgs : [{ u: "none", t: "(沒有訊息)", ts: 0 }] });
         } catch(err){}
-        try { await db.ref("reports/" + target + "/" + uid).set({ r: reason, ts: TS }); } catch(err){}
+        try { await db.ref("reports/" + target + "/" + uid).set(detail ? { r: reason, d: detail, ts: TS } : { r: reason, ts: TS }); } catch(err){}
         closeSheet(); await leave("檢舉"); sys("已經檢舉並離開，謝謝妳讓這裡更安全 🤍"); findMatch();
       };
       const askKeep = () => {
@@ -1018,9 +1020,14 @@ $("b-report").addEventListener("click", () => {
       $("sheet").onclick = e2 => { const b2 = e2.target.closest("button"); if (b2 && b2.dataset.k) finish(b2.dataset.k === "1"); };
       };
       // 二次確認：檢舉後會馬上離開，而且之後再也配不到她，先問一次
+      const other = reason === "其他";
       sheet("<h2>確定要檢舉 " + esc(callName(peer)) + " 嗎？</h2><p class='muted' style='margin:0 0 14px'>原因：" + esc(reason) + "<br>檢舉後會馬上離開這段聊天，<br>之後也不會再配到她。</p>" +
+        (other ? "<label class='f' for='rep-d'>請簡單說明原因（必填）</label><textarea id='rep-d' rows='2' maxlength='60' placeholder='例如：一直講讓人不舒服的話'></textarea><p id='rep-err' class='hide' style='color:#c0392b;font-size:13px;margin:4px 0 8px'>請寫一下原因，站長才知道發生什麼事</p>" : "") +
         "<button class='btn' data-c='1' style='background:var(--warn)'>確定檢舉</button><button class='btn ghost' data-c='0'>先不要，繼續聊</button>");
-      $("sheet").onclick = e3 => { const b3 = e3.target.closest("button"); if (!b3) return; if (b3.dataset.c === "1") askKeep(); else closeSheet(); };
+      $("sheet").onclick = e3 => { const b3 = e3.target.closest("button"); if (!b3) return;
+        if (b3.dataset.c !== "1") return closeSheet();
+        if (other) { detail = ($("rep-d").value || "").trim().slice(0, 60); if (detail.length < 2) { $("rep-err").classList.remove("hide"); $("rep-d").focus(); return; } }
+        askKeep(); };
     } else closeSheet();
   };
 });
@@ -1050,8 +1057,10 @@ $("b-q").addEventListener("click", () => {
 });
 
 // ---------- 回報問題（只存到作者的試算表，不收帳號） ----------
-function openFeedback(){
+function openFeedback(preset){
   const cats = ["連不上／一直轉圈","配對不到人","訊息送不出去","畫面跑版","功能建議","個資／刪除請求","其他"];
+  if (preset === "停權申訴" || !$("s-banned").classList.contains("hide")) cats.unshift("停權申訴");
+  if (typeof preset !== "string") preset = "";
   sheet("<h2>回報給站長</h2><p class='muted' style='margin:0 0 6px'>遇到怪怪的地方或有想要的功能，可以寫在這裡 🙏 不會傳出妳的聊天內容，也不需要留聯絡方式。</p>" +
     "<div class='chips' id='fb-cat'>" + cats.map((t, n) => "<label class='chip'><input type='radio' name='fbc' value='" + t + "'><span>" + t + "</span></label>").join("") + "</div>" +
     "<p id='fb-err' class='hide' style='color:#c0392b;font-size:13px;margin:4px 0 0'>請先選一個分類</p>" +
@@ -1059,6 +1068,7 @@ function openFeedback(){
     "<p class='muted' style='font-size:12.5px;margin:6px 0 0'>請不要填寫真實姓名、電話等可以認出妳的資料。送出時會一併記錄頁面、螢幕大小和瀏覽器版本，用來修正問題，保存 1 年，詳見<a href='privacy.html' target='_blank'>隱私權政策</a>。</p>" +
     "<button class='btn' data-send='1'>送出</button><button class='btn' data-x='1' style='background:none;color:var(--soft)'>取消</button>");
   $("fb-cat").addEventListener("change", () => $("fb-err").classList.add("hide"));
+  if (preset) { const r = document.querySelector('#fb-cat input[value="' + preset + '"]'); if (r) r.checked = true; $("fb-t").placeholder = "說明一下發生了什麼事，站長會幫妳查（不用留聯絡方式）"; }
   $("sheet").onclick = async e => {
     const b = e.target.closest("button"); if (!b) return;
     if (!b.dataset.send) return closeSheet();
@@ -1068,7 +1078,7 @@ function openFeedback(){
     const c = picked.value;
     closeSheet();
     if (Date.now() - store.get("les_fb_ts", 0) < 60000) return alertBox2("剛剛已經收到囉", "一分鐘後才能再回報一次，謝謝妳 🤍");
-    const info = { c: c, t: (c === "個資／刪除請求" && uid ? "［匿名代碼：" + uid + "］" : "") + t.slice(0, 500), page: roomId ? "聊天中" : ((document.querySelector("main:not(.hide)") || {}).id || ""), w: innerWidth + "x" + innerHeight, ua: navigator.userAgent.slice(0, 200) };
+    const info = { c: c, t: ((c === "個資／刪除請求" || c === "停權申訴") && uid ? "［匿名代碼：" + uid + "］" : "") + t.slice(0, 500), page: roomId ? "聊天中" : ((document.querySelector("main:not(.hide)") || {}).id || ""), w: innerWidth + "x" + innerHeight, ua: navigator.userAgent.slice(0, 200) };
     try {
       await fetch(window.LES.FEEDBACK_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(info) });
       store.set("les_fb_ts", Date.now()); alertBox2("收到了，謝謝妳！", "一起把 LEStalk 變得更好 🌈");
@@ -1076,7 +1086,8 @@ function openFeedback(){
   };
 }
 if (window.LES.FEEDBACK_URL) {
-  document.querySelectorAll("[data-fb]").forEach(b => b.addEventListener("click", openFeedback));
+  document.querySelectorAll("[data-fb]").forEach(b => b.addEventListener("click", () => openFeedback()));
+  $("b-appeal").addEventListener("click", () => openFeedback("停權申訴"));
   if (/[?&]fb\b/.test(location.search)) setTimeout(openFeedback, 300); // 從其他頁按「回報給站長」過來
 } else {
   document.querySelectorAll("[data-fb]").forEach(b => b.remove());
