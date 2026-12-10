@@ -366,9 +366,10 @@ const MALE_CARD_RE = /(?:我(?:是|就是)?男(?:生|的|性|人)?|男的|帥哥
 const ROOM_TTL = 7 * 24 * 3600000; // 沒有人按離開的聊天室一直保留；兩個人都 7 天沒打開才清掉
 const QV = 3; // 排隊資料的版本號：舊版網頁沒有，會被跳過
 const callName = p => !p || !p.name || p.name === LAZY ? "對方" : p.name;
-const IS_ADMIN = new URLSearchParams(location.search).has("admin");
+
 // ?admin=密碼：首頁上方顯示最近 14 天「配對幾組、聊超過 5 分鐘幾組」（資料來自試算表，只有知道密碼的人看得到）
 const ADMIN_KEY = new URLSearchParams(location.search).get("admin") || "";
+const IS_ADMIN = !!ADMIN_KEY && !!(window.LES && window.LES.FEEDBACK_URL); // 一定要有密碼才算後台，只打 ?admin 跟一般人一樣
 if (ADMIN_KEY && window.LES.FEEDBACK_URL) {
   fetch(window.LES.FEEDBACK_URL + "?stats=" + encodeURIComponent(ADMIN_KEY)).then(r => r.json()).then(d => {
     const box = document.getElementById("admin-stats"); if (!d || !d.days) return;
@@ -446,15 +447,11 @@ function initFirebase(){
     if (!IS_ADMIN) {
       setPill("聊天室開放中");
     } else {
-      let offset = 0, all = {};
-      db.ref(".info/serverTimeOffset").on("value", s => { offset = s.val() || 0; });
-      const draw = () => {
-        const now = Date.now() + offset, live = Object.values(all).filter(x => x && typeof x === "object" && now - (x.t || 0) < 150000).map(x => x.s);
-        const cnt = k => live.filter(x => x === k).length;
-        setPill("線上 " + live.length + "｜首頁 " + cnt("b") + "・配對 " + cnt("w") + "・聊天 " + cnt("c") + "（" + Math.floor(cnt("c") / 2) + " 間）");
-      };
-      db.ref("online").on("value", s => { all = s.val() || {}; draw(); });
-      setInterval(draw, 30000);
+      // 在線名單一般人讀不到了：人數改由 Apps Script 算好給有密碼的後台（每分鐘更新）
+      const draw = () => fetch(window.LES.FEEDBACK_URL + "?stats=" + encodeURIComponent(ADMIN_KEY) + "&what=online&x=" + Date.now()).then(r => r.json()).then(o => {
+        if (o && typeof o.live === "number") setPill("線上 " + o.live + "｜首頁 " + o.b + "・配對 " + o.w + "・聊天 " + o.c + "（" + Math.floor(o.c / 2) + " 間）");
+      }).catch(() => {});
+      setPill("聊天室開放中"); draw(); setInterval(draw, 60000);
     }
     if (!wantOnline) return; // 還沒按開始配對：先不連線（開始配對時才檢查）
     if (await isBanned()) return show("s-banned");
@@ -750,6 +747,7 @@ $("text").addEventListener("blur", () => { kbClosingUntil = Date.now() + 800; se
 let chatStart = 0, msgCount = 0, chatLogged = true, chatRoom = "";
 function logChat(reason){
   if (chatLogged || !chatRoom || !window.LES.FEEDBACK_URL) return; chatLogged = true;
+  if (Date.now() - chatStart < 30000 && !msgCount) return; // 不到 30 秒、沒講話的不記（省試算表空間）
   const body = JSON.stringify({ kind: "chat", room: chatRoom, start: chatStart, mins: Math.round((Date.now() - chatStart) / 6000) / 10, msgs: msgCount, end: reason });
   try { fetch(window.LES.FEEDBACK_URL, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body }); } catch(e){}
 }
