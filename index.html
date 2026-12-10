@@ -363,7 +363,7 @@ const QS = Object.entries(QCATS).flatMap(([c, l]) => l.map(t => ({ c: c, t: c.in
 const LAZY = "這個人懶得取名字";
 // 小卡（暱稱、自介）寫自己是男生就不能送出；「男生勿擾」這類不算
 const MALE_CARD_RE = /(?:我(?:是|就是)?男(?:生|的|性|人)?|男的|帥哥|哥哥)(?!勿|不要|退散|滾|別)/;
-const ROOM_TTL = 7 * 24 * 3600000; // 沒有人按離開的聊天室一直保留；兩個人都 7 天沒打開才清掉
+const ROOM_TTL = 24 * 3600000; // 沒有人按離開的聊天室會保留；兩個人都 24 小時沒打開就清掉（省流量）
 const QV = 3; // 排隊資料的版本號：舊版網頁沒有，會被跳過
 const callName = p => !p || !p.name || p.name === LAZY ? "對方" : p.name;
 
@@ -447,11 +447,12 @@ function initFirebase(){
     if (!IS_ADMIN) {
       setPill("聊天室開放中");
     } else {
-      // 在線名單一般人讀不到了：人數改由 Apps Script 算好給有密碼的後台（每分鐘更新）
+      // 在線名單一般人讀不到了：人數改由 Apps Script 算好給有密碼的後台。省流量：打開時更新一次，之後點人數那顆才重新整理
       const draw = () => fetch(window.LES.FEEDBACK_URL + "?stats=" + encodeURIComponent(ADMIN_KEY) + "&what=online&x=" + Date.now()).then(r => r.json()).then(o => {
-        if (o && typeof o.live === "number") setPill("線上 " + o.live + "｜首頁 " + o.b + "・配對 " + o.w + "・聊天 " + o.c + "（" + Math.floor(o.c / 2) + " 間）");
+        if (o && typeof o.live === "number") setPill("線上 " + o.live + "｜首頁 " + o.b + "・配對 " + o.w + "・聊天 " + o.c + "（" + Math.floor(o.c / 2) + " 間）　↻ 重新整理");
       }).catch(() => {});
-      setPill("聊天室開放中"); draw(); setInterval(draw, 60000);
+      setPill("聊天室開放中"); draw();
+      ["online1","online2","online3"].forEach(id => { const el = $(id); el.style.cursor = "pointer"; el.setAttribute("role", "button"); el.setAttribute("tabindex", "0"); el.title = "點一下重新整理人數"; el.addEventListener("click", () => { setPill("更新中…"); draw(); }); });
     }
     if (!wantOnline) return; // 還沒按開始配對：先不連線（開始配對時才檢查）
     if (await isBanned()) return show("s-banned");
@@ -538,12 +539,12 @@ const fits = (a, aw = {}, b) => (!(aw.ages || []).length || aw.ages.includes(b.a
 let qRef = null, qCb = null, qSnap = null;
 function watchQueue(){
   if (qCb) return Promise.resolve();
-  qRef = db.ref("queue").orderByChild("ts").limitToFirst(100);
+  qRef = db.ref("queue").orderByChild("ts").limitToFirst(20); // 省流量：只看排隊最前面 20 人
   return new Promise(res => { qCb = qRef.on("value", s => { qSnap = s; res(); }, () => { qSnap = null; res(); }); setTimeout(res, 5000); });
 }
 function unwatchQueue(){ if (qCb) { try { qRef.off("value", qCb); } catch(e) {} } qCb = null; qSnap = null; }
 async function scanAndClaim(myTs){
-  const snap = qSnap || await db.ref("queue").orderByChild("ts").limitToFirst(100).once("value");
+  const snap = qSnap || await db.ref("queue").orderByChild("ts").limitToFirst(20).once("value");
   const list = []; snap.forEach(c => { list.push([c.key, c.val()]); });
   if (IS_ADMIN) $("wait-q").textContent = "（管理員：現在有 " + Math.max(list.length, 1) + " 人在等配對）";
   for (const [k, v] of list) {
@@ -762,7 +763,7 @@ function openRoom(id){
   trapBack();
   chatStart = back && saved && saved.start ? saved.start : Date.now(); msgCount = 0; chatLogged = false; chatRoom = id;
   const room = db.ref("rooms/" + id);
-  // 不再「一斷線就刪聊天室」：手機切 App、鎖螢幕、網路閃一下都會斷線，改成先標記「斷線」，7 天內回來都能繼續聊（網頁重新載入也會自動回到這間）
+  // 不再「一斷線就刪聊天室」：手機切 App、鎖螢幕、網路閃一下都會斷線，改成先標記「斷線」，24 小時內回來都能繼續聊（網頁重新載入也會自動回到這間）
   $("msgs").innerHTML = ""; show("chat"); contactTipShown = false; clearReply();
   $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人"; $("endbar").classList.add("hide"); $("composer").classList.remove("hide");
   room.once("value", s => {
@@ -779,7 +780,7 @@ function openRoom(id){
     sys("⚠️ 不要匯款、不要給帳戶或證件、不要點陌生連結。有人提投資、借錢、點數，請直接檢舉。", true);
     sys("沒話聊的時候，按輸入框左邊的 🎲 抽一個破冰題目，兩個人一起回答 💬\n💡 點一下訊息，就可以回覆那一則"); $("b-q").classList.add("pulse"); setTimeout(() => $("b-q").classList.remove("pulse"), 5200);
   });
-  const msgs = room.child("messages");
+  const msgs = room.child("messages").limitToLast(30); // 省流量：回到聊天室只載入最近 30 則，不再整段重新下載
   let maleHinted = false, scamHinted = false, replyTipped = false; const openedAt = Date.now();
   const hintFor = t => {
     if (!maleHinted && MALE_RE.test(t)) { maleHinted = true; sys("🔎 感應到關鍵詞，如果覺得對方不是女生，可以檢舉「疑似男生或冒充身分」", true); }
@@ -806,7 +807,7 @@ function openRoom(id){
   offs.push(() => db.ref(".info/connected").off("value", conn));
   let offTimer = null;
   let peerSeen = false, awayTimer = null, wasAway = false, peerAwayAt = 0, offNoted = false;
-  // 規則：只要沒有人按離開或換人，聊天室就一直保留；7 天都沒講話又都不在畫面上才自動結束
+  // 規則：只要沒有人按離開或換人，聊天室就一直保留；24 小時都沒講話又都不在畫面上就自動結束
   const IDLE_END = ROOM_TTL;
   const idleTimer = setInterval(() => {
     if (roomId !== id) return;
@@ -876,11 +877,11 @@ function idleClosed(who){
   $("text").disabled = true; $("send").disabled = true; $("composer").classList.add("hide"); $("b-next").textContent = "找下一位";
   if (who === "self") {
     $("peer-status").textContent = "已結束";
-    sys("這段聊天超過 7 天沒有人打開，已經自動結束了 🙏", true);
+    sys("這段聊天超過 24 小時沒有人打開，已經自動結束了 🙏", true);
     $("end-title").textContent = "聊天已自動結束";
   } else {
     $("peer-status").textContent = "已結束";
-    sys("對方超過 7 天都沒有回來，聊天已經結束。\n不是妳的問題，下一個會更好 💛");
+    sys("對方超過 24 小時都沒有回來，聊天已經結束。\n不是妳的問題，下一個會更好 💛");
     $("end-title").innerHTML = "對方很久沒有回來，<br>下一個會更好 💛";
   }
   $("endbar").classList.remove("hide");
