@@ -367,14 +367,14 @@ const ROOM_TTL = 7 * 24 * 3600000; // 沒有人按離開的聊天室一直保留
 const QV = 3; // 排隊資料的版本號：舊版網頁沒有，會被跳過
 const callName = p => !p || !p.name || p.name === LAZY ? "對方" : p.name;
 
-// ?admin=密碼：首頁上方顯示最近 14 天「配對幾組、聊超過 5 分鐘幾組」（資料來自試算表，只有知道密碼的人看得到）
+// ?admin=密碼：首頁上方顯示最近 14 天「配對幾組（同一間聊天室只算一組）、聊超過 5 分鐘幾組、配對指數 %」（資料來自試算表，只有知道密碼的人看得到）
 const ADMIN_KEY = new URLSearchParams(location.search).get("admin") || "";
 const IS_ADMIN = !!ADMIN_KEY && !!(window.LES && window.LES.FEEDBACK_URL); // 一定要有密碼才算後台，只打 ?admin 跟一般人一樣
 if (ADMIN_KEY && window.LES.FEEDBACK_URL) {
   fetch(window.LES.FEEDBACK_URL + "?stats=" + encodeURIComponent(ADMIN_KEY)).then(r => r.json()).then(d => {
     const box = document.getElementById("admin-stats"); if (!d || !d.days) return;
-    box.innerHTML = "<b>📊 最近 14 天（只有妳看得到）</b><table><tr><th>日期</th><th>配對</th><th>聊超過<br>5 分鐘</th><th>真的聊起來<br><small>5 分鐘＋10 則</small></th></tr>" +
-      d.days.map(x => "<tr><td>" + x.d + "</td><td>" + x.n + "</td><td>" + x.five + "</td><td class='hl'>" + x.real + "</td></tr>").join("") + "</table>";
+    box.innerHTML = "<b>📊 最近 14 天（只有妳看得到）</b><table><tr><th>日期</th><th>配對</th><th>聊超過<br>5 分鐘</th><th>真的聊起來<br><small>5 分鐘＋10 則</small></th><th>配對指數<br><small>聊超過 5 分鐘 ÷ 配對</small></th></tr>" +
+      d.days.map(x => "<tr><td>" + x.d + "</td><td>" + x.n + "</td><td>" + x.five + "</td><td>" + x.real + "</td><td class='hl'>" + (x.rate != null ? x.rate : (x.n ? Math.round(x.five / x.n * 1000) / 10 : 0)) + "%</td></tr>").join("") + "</table>";
     box.classList.remove("hide");
   }).catch(() => {});
 }
