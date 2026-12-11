@@ -39,18 +39,14 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 17,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 18,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 3,          // 所有類別加起來
   BAN_RULES: { "詐騙、推銷、要錢": 1, "未成年": 1, "確認是男性": 1, "疑似男性": 2, "疑似男生或冒充身分": 2, "冒充身分（例如不是女生）": 2 },
   // 換人
-  NEXT_LOCK_SEC: 20,       // 配對後幾秒內不能換人
-  QUICK_SKIP_SEC: 60,      // 配對後幾秒內自己離開，算「快速跳過」
-  GOOD_CHAT_SEC: 120,      // 隱形規則（畫面上不寫）：聊超過這麼久，而且雙方都講了 GOOD_CHAT_MSGS 則以上，快速跳過次數才歸零
-  GOOD_CHAT_MSGS: 3,       // 歸零條件：雙方「各自」至少傳幾則（抽題卡不算）
-  SKIP_WARN_AT: 1,         // 連續快速跳過（換人或離開）第幾次先提醒
-  SKIP_COOL_AT: 2,         // 第幾次開始冷卻
-  COOL_STEPS_MIN: [3, 10, 30], // 冷卻分鐘：第 1 次、第 2 次、之後每次都用最後一個
+  NEXT_LOCK_SEC: 10,       // 配對後幾秒內不能換人
+  QUICK_SKIP_SEC: 60,      // 配對後幾秒內自己換人或離開，算「快速離開」
+  QUICK_SKIP_WAIT_SEC: 30, // 快速離開後，下一次配對前要等幾秒（固定，不會越等越久）
   EVIDENCE_MSGS: 50,       // 檢舉存證最多保存幾則訊息
   NEW_ID_WAIT_SEC: 30,     // 新身分第一次配對前要等幾秒
   MATCH_PREFER_SEC: 20,    // 先找同年齡層、同區域幾秒，之後誰都可以
@@ -704,16 +700,15 @@ const isPerm = e => /permission/i.test(String((e && (e.code || e.message)) || ""
 function showNextWait(){
   show("s-profile");
   const left = () => Math.max(0, Math.ceil((store.get("les_nextok", 0) - Date.now()) / 1000));
-  sheet("<h2>等一下下就好 🌙</h2><p class='muted' style='margin:0 0 14px' id='nw-t'>剛剛離開得有點快，" + left() + " 秒後就能再配對</p><button class='btn ghost' data-x='1'>好</button>");
+  sheet("<h2>等一下下就好 🌙</h2><p class='muted' style='margin:0 0 6px' id='nw-t'>剛剛離開得有點快，" + left() + " 秒後就會自動幫妳配對</p><p class='muted' style='margin:0 0 14px;font-size:13px'>配對 1 分鐘內就換人或離開，下一次要等 " + window.LES.QUICK_SKIP_WAIT_SEC + " 秒。這樣可以減少一直刷人，讓每個人都有被好好認識的機會 💛</p><button class='btn ghost' data-x='1'>好</button>");
   const tm = setInterval(() => {
     const el = $("nw-t"); if (!el) return clearInterval(tm);
-    const n = left(); if (n > 0) { el.textContent = "剛剛離開得有點快，" + n + " 秒後就能再配對"; return; }
+    const n = left(); if (n > 0) { el.textContent = "剛剛離開得有點快，" + n + " 秒後就會自動幫妳配對"; return; }
     clearInterval(tm); closeSheet(); findMatch(); // 時間到自動開始配對
   }, 1000);
   $("sheet").onclick = e => { if (e.target.closest("button")) { clearInterval(tm); closeSheet(); } };
 }
 async function findMatch(requeueing){
-  if (coolLeft()) return showCool();
   if (store.get("les_nextok", 0) > Date.now()) return showNextWait();
   if (await checkVersion()) return;
   if (!db || !uid) return alertBox2("聊天室還在連線中", "等幾秒再按一次喔～如果一直進不去，請重新整理頁面試試看。");
@@ -927,7 +922,7 @@ $("text").addEventListener("blur", () => { kbClosingUntil = Date.now() + 800; se
 // ---------- 聊天統計（只記時間、則數、結束方式，不記內容） ----------
 let chatStart = 0, msgCount = 0, chatLogged = true, chatRoom = "", myMsgs = 0, peerMsgs = 0;
 // 隱形規則：聊夠久、而且兩邊都有講話，才算「好好聊」（掛著不講話不算）
-const goodChat = () => Date.now() - chatStart >= window.LES.GOOD_CHAT_SEC * 1000 && myMsgs >= window.LES.GOOD_CHAT_MSGS && peerMsgs >= window.LES.GOOD_CHAT_MSGS;
+const goodChat = () => false; // 舊的「歸零」規則已拿掉（快速離開改成固定等 30 秒）
 function logChat(reason){
   if (chatLogged || !chatRoom || !window.LES.FEEDBACK_URL) return; chatLogged = true;
   if (Date.now() - chatStart < 30000 && !msgCount) return; // 不到 30 秒、沒講話的不記（省試算表空間）
@@ -970,7 +965,7 @@ function openRoom(id){
   $("msgs").innerHTML = ""; show("chat"); contactTipShown = false; clearReply(); startRoomTimers(); setChatMark();
   if (!back && INAPP) { logEvt("App內瀏覽器配對"); sys("⚠️ 妳現在是用 " + INAPP[1] + " App 裡的瀏覽器開的，切換 App 時聊天室可能會消失。建議複製網址，用 Safari 或 Chrome 打開。", true); }
   // 新配對時說明換人規則（每台手機只出現前 3 次）
-  if (!back) { const rn = store.get("les_rulenote", 0); if (rn < 3) { store.set("les_rulenote", rn + 1); sys("🛡️ 為了保護大家的安全，配對後 " + window.LES.NEXT_LOCK_SEC + " 秒內不能換人，太快離開也要休息一下。這樣可以減少一直刷人、騷擾和詐騙 💛"); } }
+  if (!back) { const rn = store.get("les_rulenote", 0); if (rn < 3) { store.set("les_rulenote", rn + 1); sys("🛡️ 為了保護大家的安全，配對後 " + window.LES.NEXT_LOCK_SEC + " 秒內不能換人；1 分鐘內就換人或離開，下一次配對要等 " + window.LES.QUICK_SKIP_WAIT_SEC + " 秒。這樣可以減少一直刷人、騷擾和詐騙 💛"); } }
   $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人"; $("endbar").classList.add("hide"); $("composer").classList.remove("hide");
   // 省流量：只讀「成員」和「對方小卡」，不再把整間聊天室（連全部訊息）下載一次；訊息由下面的 limitToLast(30) 負責
   room.child("members").once("value", async s => {
@@ -1166,19 +1161,15 @@ function ended(reason, skipped){
   $("b-next").textContent = "找下一位";
 }
 function cleanup(){ offs.forEach(f => { try { f(); } catch(e){} }); offs = []; }
-// 規則：配對後很快就自己走（換人、離開）算「快速跳過」；對方先走、檢舉、封鎖都不算
-// 第 1 次提醒；第 2 次開始冷卻，3 → 10 → 之後每次 30 分鐘；好好聊一次（GOOD_CHAT_SEC 以上、雙方各 GOOD_CHAT_MSGS 則以上）才全部歸零；只待滿 1 分鐘不講話：不算跳過，但也不歸零
-function resetSkips(){ if (store.get("les_streak", 0) || store.get("les_coollvl", 0)) { store.set("les_streak", 0); store.set("les_coollvl", 0); } }
+// 規則：配對後 1 分鐘內自己換人或離開 → 下一次配對前固定等 30 秒（不累加、沒有冷卻階梯）
+// 聊超過 1 分鐘才走、對方先走、檢舉對方：都不用等
+function resetSkips(){}
 function countSkip(){
   const L = window.LES;
-  if (goodChat()) return resetSkips();
-  if (Date.now() - chatStart >= L.QUICK_SKIP_SEC * 1000) return; // 待超過 1 分鐘才走：不算快速跳過，但也不歸零
-  const n = store.get("les_streak", 0) + 1; store.set("les_streak", n);
-  if (n >= L.SKIP_COOL_AT) {
-    const lvl = store.get("les_coollvl", 0), mins = L.COOL_STEPS_MIN[Math.min(lvl, L.COOL_STEPS_MIN.length - 1)];
-    store.set("les_coollvl", lvl + 1); store.set("les_cool", Date.now() + mins * 60000); store.set("les_cooldur", mins * 60000);
-  } else if (n === L.SKIP_WARN_AT) setTimeout(() => alertBox2("剛剛有點快就離開了 🫣", "對方也是鼓起勇氣來聊天的，下一位多聊一下下試試看？下次再很快就換人或離開的話，要先休息 " + L.COOL_STEPS_MIN[0] + " 分鐘才能配對喔。"), 400);
+  if (Date.now() - chatStart >= L.QUICK_SKIP_SEC * 1000) return;
+  store.set("les_nextok", Date.now() + L.QUICK_SKIP_WAIT_SEC * 1000);
 }
+["les_cool","les_cooldur","les_streak","les_coollvl"].forEach(k => { try { localStorage.removeItem(k); } catch(e){} }); // 舊的冷卻規則已拿掉：清掉殘留的計時
 function coolLeft(){ return Math.max(0, store.get("les_cool", 0) - Date.now()); }
 // 等配對時：計時器＋輪流換的小字，讓人一眼看出網站還在動
 const WAIT_TIPS = ["請慢下來，保有一點耐心 🌙","對的人，會在對的時機出現 ✨","好的相遇，值得多等一下","先深呼吸，緣分正在路上","每一次等待，都是在靠近","不急，星星也是慢慢亮起來的","也許下一個，就是聊得來的她","喜歡的人，值得慢慢遇見","給彼此一點時間，故事才會開始","妳很好，值得被好好認識 💛","慢慢來，好的人不會走散","宇宙正在幫妳安排一場剛好的相遇 🪐","等待的時候，也記得對自己溫柔一點","每顆星星，都在找另一顆星星 ✨","剛剛好的她，可能也正在等妳","聊得來的人，值得多等一會兒","先放鬆肩膀，喝口水吧 🍵","緣分不趕時間，我們也不用急","下一次打招呼，也許就是故事的開始","這裡的每個人，都在等一個好好聊天的人 💬"];
@@ -1204,10 +1195,7 @@ function showCool(){
 }
 async function leave(reason){
   if (roomId && reason !== "檢舉" && reason !== "清除資料") {
-    countSkip();
-    // 補漏洞：20 秒鎖定內按「離開」，要等滿 20 秒才能再配對（不然離開＋重新配對＝繞過換人鎖定）
-    const st = (store.get("les_room", null) || {}).start || 0;
-    if (nextLockLeft() > 0 && st) store.set("les_nextok", st + window.LES.NEXT_LOCK_SEC * 1000);
+    countSkip(); // 1 分鐘內離開：下一次配對前等 30 秒（也一起補上「離開＋重新配對」繞過換人鎖定的漏洞）
   }
   if (roomId) logChat(reason || "按離開");
   const id = roomId; cleanup(); roomId = null; setPresence("b"); store.set("les_room", null); clearReply();
