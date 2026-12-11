@@ -39,7 +39,7 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 14,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 15,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 3,          // 所有類別加起來
   BAN_RULES: { "詐騙、推銷、要錢": 1, "未成年": 1, "確認是男性": 1, "疑似男性": 2, "疑似男生或冒充身分": 2, "冒充身分（例如不是女生）": 2 },
@@ -179,6 +179,14 @@ textarea{resize:none}
 #wait-s{display:inline-block;transition:opacity .35s}
 .wait-new{margin:10px auto 0;padding:8px 14px;border-radius:12px;background:var(--pale);color:var(--accent);font-size:13.5px;font-weight:700;display:inline-block}html.dark .wait-new{background:#2c3b37;color:#a9d3c7}
 .wait-clock{margin:8px 0 0;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.wait-stay{margin:16px 0 0;padding:10px 14px;border-radius:14px;background:var(--pale);color:var(--accent);display:flex;flex-direction:column;gap:2px;font-size:14px}
+.wait-stay b{font-weight:700}
+.wait-stay span{font-size:13px;opacity:.85}
+.wait-sub{margin:10px 0 0;font-size:13px;color:var(--soft)}
+.wait-why{margin:16px 0 0;padding:14px 16px;border-radius:14px;background:var(--bg);border:1px solid var(--line);text-align:left}
+.wait-why h3{margin:0 0 6px;font-size:14px;color:var(--ink)}
+.wait-why ul{margin:0 0 12px;padding-left:18px;font-size:13px;line-height:1.7;color:var(--soft)}
+.wait-why ul:last-child{margin-bottom:0}
 .cool-bar{height:8px;border-radius:99px;background:var(--line,#e6e1d8);overflow:hidden;margin:4px 0 16px}.cool-bar i{display:block;height:100%;background:var(--accent);transition:width 1s linear}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* 聊天 */
@@ -345,7 +353,23 @@ html.modal-open,html.modal-open body{overflow:hidden}
     <p class="muted"><span id="wait-s" class="quote">請慢下來，保有一點耐心 🌙</span><span id="wait-q"></span></p>
     <p class="wait-clock" id="wait-clock">已經找了 0:00</p>
     <p class="wait-new hide" id="wait-new"></p>
-    <p class="muted hide" id="wait-long" style="margin-top:12px">等的時候請留在這個畫面喔，切到別的 App 就會暫時配不到人 🙏<br>現在大部分人都在聊天中，可能要等一下下<br>歡迎多多分享給朋友，人越多越快配到 💬</p>
+    <div class="wait-stay" id="wait-stay"><b>📱 等的時候請留在這個畫面</b><span>切到別的 App 就會暫時配不到人喔</span></div>
+    <p class="wait-sub">現在大部分人都在聊天中，可能要等一下下 🙏</p>
+    <div class="wait-why hide" id="wait-long">
+      <h3>為什麼等比較久？</h3>
+      <ul>
+        <li>同時在等配對的人不多，要等下一位進來</li>
+        <li>一開始先找年紀相近、同地區的人</li>
+        <li>檢舉過或被檢舉過的人，不會再配在一起</li>
+        <li>網路不穩時，系統會自動幫妳重新排隊</li>
+      </ul>
+      <h3>💡 小撇步</h3>
+      <ul>
+        <li>晚上 9～12 點人最多，比較快配到</li>
+        <li>等太久可以按「回上一步」，再重新配對一次</li>
+        <li>分享給朋友，人越多越快配到 💛</li>
+      </ul>
+    </div>
     <button class="btn ghost" id="cancel" style="margin-top:14px">回上一步</button>
   </div>
   <div class="scam"><b>⚠️ 提醒</b>：聊天中提到匯款、投資、點數、借錢的，請直接檢舉。</div>
@@ -931,9 +955,13 @@ function openRoom(id){
   // 新配對時說明換人規則（每台手機只出現前 3 次）
   if (!back) { const rn = store.get("les_rulenote", 0); if (rn < 3) { store.set("les_rulenote", rn + 1); sys("🛡️ 為了保護大家的安全，配對後 " + window.LES.NEXT_LOCK_SEC + " 秒內不能換人，太快離開也要休息一下。這樣可以減少一直刷人、騷擾和詐騙 💛"); } }
   $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人"; $("endbar").classList.add("hide"); $("composer").classList.remove("hide");
-  room.once("value", s => {
-    const r = s.val(); if (!r) return ended();
-    peerUid = Object.keys(r.members).find(k => k !== uid); peer = r.profiles[peerUid] || {};
+  // 省流量：只讀「成員」和「對方小卡」，不再把整間聊天室（連全部訊息）下載一次；訊息由下面的 limitToLast(30) 負責
+  room.child("members").once("value", async s => {
+    const mem = s.val(); if (!mem) return ended();
+    peerUid = Object.keys(mem).find(k => k !== uid);
+    let pf = null; try { pf = (await room.child("profiles/" + peerUid).once("value")).val(); } catch(e) {}
+    if (roomId !== id) return; // 讀的時候她已經離開這間了
+    peer = pf || {};
     recent.push(peerUid); if (recent.length > 5) recent.shift();
     $("peer-name").textContent = peer.name || LAZY;
     // 新的聊天室：清掉上一段留下的「已換人／已離開」（拿掉在線狀態後，這裡不會再被蓋掉）
