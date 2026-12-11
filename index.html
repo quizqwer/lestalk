@@ -39,7 +39,7 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 4,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 5,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 3,          // 所有類別加起來
   BAN_RULES: { "詐騙、推銷、要錢": 1, "未成年": 1, "確認是男性": 1, "疑似男性": 2, "疑似男生或冒充身分": 2, "冒充身分（例如不是女生）": 2 },
@@ -55,6 +55,21 @@ window.LES = {
   // 關鍵字
   URL_WORDS: /https?:\/\/|www\.|[a-z0-9-]+\.(?:com|net|org|tw|me|io|cc|xyz|ly|gl|link|top|shop|app|info|site|online|vip)\b|t\.me\//i, // 網址：一律不能傳
   CONTACT_LOCK_WORDS: /line\s*(?:id|ＩＤ)|加\s*(?:賴|line|ｌｉｎｅ)|賴\s*(?:id|ＩＤ)|\bid\s*[:：]|(?:\+?886|\b0)9\d{2}[-\s]?\d{3}[-\s]?\d{3}|(?:\big\b|instagram|哀居)\s*(?:id|帳號|是|[:：])?\s*@?[a-z0-9._]{3,}|@[a-z0-9._]{3,}/i, // 前幾分鐘不能傳：LINE ID、電話、IG 帳號
+  // 聊天室安全提醒：訊息出現關鍵字就連續跳 3 則（自己和對方的訊息都算；同一類 60 秒內不重複；一則訊息只跳一類，越前面越優先）
+  // tone: "red" 紅字警告／"care" 溫和提醒；self/peer：自己打的、對方打的顯示不同內容
+  SAFETY_RULES: [
+    { key: "mood", tone: "care", re: /不想活|想死(?![你妳他她啦喔哦了])|好想消失|想消失|自殺|輕生|活著好累|活著沒意義|想結束(?:生命|一切)|不想醒來/,
+      self: ["💛 謝謝妳願意說出來，妳不是一個人", "💛 想找人聽妳說，可以打 1925 安心專線（24 小時、免費）", "💛 也可以打 1995 生命線，或告訴身邊信任的人"],
+      peer: ["💛 對方好像心情很低落", "💛 可以陪她聊聊，也可以告訴她 1925 安心專線（24 小時、免費）", "💛 如果她有立即危險，請撥 119 或 110"] },
+    { key: "danger", tone: "red", re: /威脅|恐嚇|跟蹤|肉搜|性騷擾|家暴|勒索|被打|偷拍/,
+      lines: ["⚠️ 人身安全受到威脅，請撥打 110", "⚠️ 遇到性騷擾、家暴，可以撥 113 保護專線", "⚠️ 記得先截圖存證，聊天結束後訊息就刪除了"] },
+    { key: "money", tone: "red", re: /匯款|轉帳|投資|借錢|借我錢|點數|儲值|虛擬幣|虛擬貨幣|加密貨幣|usdt|比特幣|博弈|代購|兼職|驗證碼/i,
+      lines: ["⚠️ 提到匯款、投資、借錢的，幾乎都是詐騙", "⚠️ 不要給錢、帳號密碼或驗證碼", "⚠️ 遇到詐騙可以撥 165 反詐騙專線"] },
+    { key: "personal", tone: "red", re: /身分證|身份證|地址|住哪|住在哪|本名|真名|真實姓名|哪間學校|讀哪間|哪間公司|在哪上班|銀行帳號|帳戶/,
+      lines: ["⚠️ 不要透露真實姓名、地址、學校或公司", "⚠️ 身分證字號、銀行帳戶絕對不要給", "⚠️ 對方一直問個資，可以直接換人或檢舉"] },
+    { key: "meet", tone: "red", re: /見面|碰面|約出來|出來玩|約會|來我家|去妳家|去你家|面交/,
+      lines: ["⚠️ 決定見面的話，請約在公開場所", "⚠️ 讓信任的朋友知道妳的行程", "⚠️ 聊得來再說，不要被催促"] }
+  ],
   APP_WORDS: /\bline\b|(?<![依信仰無耍])賴(?![床皮])|\big\b|instagram|哀居|threads|(?<![清酥香])脆(?![弱皮餅片口])|telegram|\btg\b|wechat|微信|discord|\bdc\b|tinder|探探|\bsoul\b|bumble|\bher\b|\bzoe\b|wonderland|柴犬交友|facebook|\bfb\b|messenger|whatsapp|kakao|小紅書|tiktok/i, // 提到通訊／交友軟體 → 3 則紅字警告
   MAX_LEN: 300,            // 一則訊息最多幾個字
   BLOCK_WORDS: ["約炮","炮友","一夜情","援交","性愛","裸照","做愛","約砲","砲友","喝茶","包養"], // 這些字不能送出
@@ -125,7 +140,7 @@ label.f{display:block;font-weight:700;font-size:14.5px;margin:14px 0 6px}
 select,input[type=text],textarea{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;background:var(--surface);font-size:16px}
 textarea{resize:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.ids-tip{margin:0 0 6px;font-size:13px;color:var(--soft)}.ids-h{font-size:13px;font-weight:700;color:var(--soft);margin:10px 0 6px}#self-show-wrap{margin-top:8px}
+.ids-tip{margin:0 0 6px;font-size:13px;color:var(--soft)}.ids-h{font-size:13px;font-weight:700;color:var(--soft);margin:10px 0 6px}
 .sbtn.locked{opacity:.55}
 .chip{position:relative}.chip input{position:absolute;opacity:0}
 .chip span{display:inline-block;padding:7px 14px;border-radius:999px;background:var(--surface2);font-size:14px;font-weight:700;color:var(--soft)}
@@ -177,7 +192,7 @@ textarea{resize:none}
 .sbtn.r{background:#fbefe9;color:var(--warn)}
 .msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
 .sys{white-space:pre-line;align-self:center;font-size:12.5px;color:var(--soft);background:var(--surface2);border-radius:999px;padding:4px 12px;text-align:center;max-width:92%}
-.sys.w{background:#fbefe9;color:var(--warn);border-radius:14px}.sys.red{color:#c0392b;font-weight:700}html.dark .sys.red{color:#ff8a7a}
+.sys.w{background:#fbefe9;color:var(--warn);border-radius:14px}.sys.red{color:#c0392b;font-weight:700}.sys.care{background:#f6eedb;color:#7a5a1e;font-weight:700;border-radius:14px}html.dark .sys.care{background:#3a3222;color:#f0d9a6}html.dark .sys.red{color:#ff8a7a}
 .m{max-width:78%;padding:9px 13px;border-radius:18px;font-size:15.5px;word-break:break-word;white-space:pre-wrap}
 .m.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:6px}
 .m.them{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:6px}
@@ -378,10 +393,9 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ID_GROUPS = [
   { t: "喜歡誰", ids: ["女同志","雙性戀","泛性戀","無性戀光譜","酷兒","還在探索"] },
-  { t: "我是誰", self: true, ids: ["順性別女性","跨性別女性","非二元","性別流動","性別酷兒","雙性人"] },
   { t: "", ids: ["不想標籤"] }
 ];
-const SELF_IDS = ID_GROUPS[1].ids;
+
 const TYPES = ["T","P","H（不分）"];
 const AGES = ["18–20","21–24","25–29","30–34","35–39","40+"];
 const QCATS = {"☀️ 日常": ["今天過得怎麼樣？用一個 emoji 形容", "最近讓妳笑出來的一件小事是什麼？", "最近在追什麼劇、綜藝或 YouTuber？", "妳是早起派還是夜貓子？", "假日最理想的一天會怎麼過？", "最近單曲循環的歌是哪首？", "手搖飲固定點什麼？甜度冰塊呢？", "最近吃到最好吃的東西是什麼？", "貓派還是狗派？還是都要？", "妳有什麼奇怪的小習慣嗎？", "最常用的貼圖或 emoji 是哪個？", "最近買過最值得的東西是什麼？", "妳的手機桌布現在是什麼？", "有沒有一部看了好幾次的電影？", "妳的 MBTI 是什麼？覺得準嗎？", "是星座派嗎？妳是什麼星座？", "妳最推薦的一家店是哪間？", "說一個妳最近學到的冷知識", "今天聊完之後妳要去做什麼？", "用三個詞介紹妳自己"], "🌈 女同": ["第一次發現自己喜歡女生是什麼時候？（不想說可以跳過）", "妳覺得自己是 T、P、H 還是不想分？為什麼？", "有沒有很喜歡的女同或 GL 作品？", "出櫃對妳來說是什麼感覺？（不想說可以跳過）", "身邊有沒有很支持妳的朋友？", "妳都去哪裡認識其他女同？", "有沒有去過同志遊行？感覺如何？", "最常被問到的「女同刻板問題」是什麼？", "妳有「同志雷達」嗎？準不準？", "推薦一首妳覺得很女同的歌", "如果可以跟家人說一句心裡話，妳想說什麼？（不想說可以跳過）", "妳覺得台灣對女同友善嗎？"], "💗 戀愛": ["心目中理想的約會是什麼樣子？", "被喜歡的人做什麼事，最容易心動？", "妳覺得自己談戀愛時是什麼類型？", "曖昧期妳是主動派還是等待派？", "最受不了另一半的什麼行為？", "收過最難忘的禮物是什麼？", "吵架的時候，妳需要冷靜還是馬上講開？", "妳的愛之語是什麼？陪伴、禮物、稱讚、肢體還是幫忙做事？", "第一次約會妳會想去哪裡？", "妳比較容易被外表還是個性吸引？", "交往後最想一起做的事是什麼？"], "🤔 假設": ["如果明天放假一週，妳會去哪裡？", "如果可以擁有一個超能力，妳想要什麼？", "如果中了一千萬，第一件事會做什麼？", "如果可以跟任何人吃一頓飯，妳選誰？", "如果妳是一種動物，會是什麼？", "如果只能吃一種食物一輩子，妳選什麼？", "喪屍末日來了，妳覺得自己能活幾天？", "如果可以回到過去，想跟幾歲的自己說什麼？", "如果明天醒來變成男生，妳第一件事會做什麼？", "如果可以馬上學會一項技能，妳選什麼？"], "⚖️ 二選一": ["海邊還是山上？", "在家耍廢還是出門走走？", "鹹食還是甜點？", "好吃的先吃還是留到最後？", "傳訊息還是講電話？", "熱鬧派對還是小聚會？", "計畫好的旅行還是說走就走？", "夏天還是冬天？", "看電影還是看劇？", "咖啡還是茶？", "夜景還是日出？", "一個人旅行還是跟朋友？"], "💭 聊心事": ["朋友最常稱讚妳哪一點？", "最近有沒有什麼事讓妳很有成就感？", "心情不好的時候，妳會怎麼讓自己好一點？", "最近有什麼煩惱想找人聊聊嗎？", "妳覺得幾歲的自己最快樂？", "朋友都怎麼形容妳？", "妳最近在期待什麼事？", "最想學但還沒開始學的東西是什麼？", "有沒有一直很想去的國家？", "最近有沒有被誰溫暖到？", "今年最想完成的一件事是什麼？"]};
@@ -420,7 +434,7 @@ applyTheme();
 $("p-ids").innerHTML = "<p class='ids-tip'>選幾個都可以，也可以都不選。</p>" + ID_GROUPS.map(g =>
   (g.t ? "<div class='ids-h'>" + g.t + "</div>" : "<div class='ids-h' style='margin-top:4px'></div>") +
   "<div class='chips'>" + g.ids.map(t => "<label class='chip'><input type='checkbox' value='" + t + "'><span>" + t + "</span></label>").join("") + "</div>" +
-  (g.self ? "<label class='check small hide' id='self-show-wrap'><input type='checkbox' id='self-show' value='self-show'> <span>讓聊天對象看到「我是誰」這組（沒勾的話只有妳自己看得到）</span></label>" : "")).join("");
+  "").join("");
 const checked = id => [...document.querySelectorAll("#" + id + " input:checked")].map(i => i.value);
 const show = id => { ["s-gate","s-profile","s-wait","s-banned","chat"].forEach(s => $(s).classList.toggle("hide", s !== id)); if (id === "s-banned" && uid) $("ban-code").textContent = uid; syncResumeBtn(); };
 // 首頁、小卡頁：剛剛的聊天室還在（沒有人按離開）時，顯示「回到剛剛的聊天」，萬一沒自動回去按一下就回得去
@@ -441,7 +455,7 @@ document.addEventListener("click", async e => {
 const saved = store.get("les_profile", null);
 if (saved) {
   $("p-name").value = saved.p.name || ""; $("p-age").value = saved.p.age || ""; $("p-region").value = saved.p.region || ""; $("p-intro").value = saved.p.intro || "";
-  document.querySelectorAll("#p-ids input").forEach(i => { if (i.id !== "self-show") i.checked = (saved.p.ids || []).map(t => t === "不想說" ? "不想標籤" : t).includes(i.value); });
+  document.querySelectorAll("#p-ids input").forEach(i => { i.checked = (saved.p.ids || []).map(t => t === "不想說" ? "不想標籤" : t).includes(i.value); });
 }
 
 // ---------- Firebase ----------
@@ -546,14 +560,12 @@ function saveDraft(){
 }
 
 // 自我認同屬於特種個資：選了（「不想說」除外）就要另外勾選同意
-const shownIds = () => checked("p-ids").filter(t => t !== "self-show" && (!SELF_IDS.includes(t) || $("self-show").checked));
+const shownIds = () => checked("p-ids");
 const sensitiveIds = () => shownIds().filter(t => t !== "不想標籤");
 function syncIdsOk(){
-  const hasSelf = checked("p-ids").some(t => SELF_IDS.includes(t));
-  $("self-show-wrap").classList.toggle("hide", !hasSelf); if (!hasSelf) $("self-show").checked = false;
   const need = sensitiveIds().length > 0; $("ids-ok-wrap").classList.toggle("hide", !need); if (!need) $("ids-ok").checked = false;
 }
-$("p-ids").addEventListener("change", syncIdsOk); // 「讓對方看到」也在這區裡，一起處理
+$("p-ids").addEventListener("change", syncIdsOk);
 syncIdsOk(); // 帶回上次的小卡時，也一起顯示同意勾選（要重新勾）
 // ---------- 入口 ----------
 $("ok18").addEventListener("change", e => $("go1").disabled = !e.target.checked);
@@ -564,7 +576,7 @@ $("go1").addEventListener("click", () => { history.pushState({ les: "p" }, ""); 
 $("p-back").addEventListener("click", () => { if (history.state && history.state.les === "p") history.back(); else show("s-gate"); });
 $("go2").addEventListener("click", () => {
   const p = { name: $("p-name").value.trim(), age: $("p-age").value, region: $("p-region").value, ids: shownIds(), intro: $("p-intro").value.trim() };
-  const allIds = checked("p-ids").filter(t => t !== "self-show");
+  const allIds = checked("p-ids");
   if (MALE_CARD_RE.test(p.name + " " + (p.intro || ""))) return alertBox2("這裡是女生的聊天室 🙏", "暱稱或自介裡有「男生、帥哥、哥哥」這類字，請改一下再開始配對。");
   if (!p.name) { $("p-name").focus(); return alertBox2("請取一個暱稱", "隨便一個小名就好，讓對方知道怎麼叫妳 😊"); }
   if (!p.age) return alertBox("請選擇年紀");
@@ -894,11 +906,10 @@ function openRoom(id){
   let maleHinted = false, scamHinted = false, replyTipped = false; const openedAt = Date.now();
   const hintFor = t => {
     if (!maleHinted && MALE_RE.test(t)) { maleHinted = true; sys("🔎 感應到關鍵詞。如果對方表明自己是男性，可以檢舉「確認是男性」；請不要只憑說話方式判斷，跨性別女性和非二元朋友都歡迎在這裡 🌈", true); }
-    if (!scamHinted && SCAM_RE.test(t)) { scamHinted = true; sys("⚠️ 提到投資、匯款、加 LINE 的，很可能是詐騙，請小心，不要給錢或個資", true); }
   };
   lastIncoming = ""; peerRead = ""; $("typing").innerHTML = "";
   lastMsgAt = Date.now();
-  const add = msgs.on("child_added", s => { const v = s.val(); if (v) { lastMsgAt = Date.now(); msgCount++; bubble(v, s.key); if ((v.ts || 0) > openedAt - 10000) appWarn(v.t || ""); if (msgCount === 10 && !replyTipped && (v.ts || 0) > openedAt - 10000) { replyTipped = true; sys("💡 小提醒：點一下訊息，就可以回覆那一則"); } if (v.u !== uid) { lastIncoming = s.key; markRead(); if (!v.q && (v.ts || 0) > openedAt - 10000) hintFor(v.t || ""); } } });
+  const add = msgs.on("child_added", s => { const v = s.val(); if (v) { lastMsgAt = Date.now(); msgCount++; bubble(v, s.key); if ((v.ts || 0) > openedAt - 10000) safetyWarn(v); if (msgCount === 10 && !replyTipped && (v.ts || 0) > openedAt - 10000) { replyTipped = true; sys("💡 小提醒：點一下訊息，就可以回覆那一則"); } if (v.u !== uid) { lastIncoming = s.key; markRead(); if (!v.q && (v.ts || 0) > openedAt - 10000) hintFor(v.t || ""); } } });
   // 輸入中：對方在打字時顯示「正在輸入…」
   room.child("hb").set(TS).catch(() => {});
   const hbTimer = setInterval(() => { if (roomId === id) { room.child("hb").set(TS).catch(() => {}); const sv = store.get("les_room", null); if (sv && sv.id === id) store.set("les_room", { ...sv, t: Date.now() }); } }, 120000); // 每 2 分鐘報一次「還有人在」
@@ -1007,9 +1018,7 @@ function bubble(v, key){
   if (v.re && v.re.k) { const q = document.createElement("span"); q.className = "req"; q.dataset.to = v.re.k; q.textContent = (v.re.u === uid ? "妳" : callName(peer)) + "：" + v.re.t; el.appendChild(q); }
   el.appendChild(document.createTextNode(v.t)); el.dataset.t = v.t; $("msgs").appendChild(el);
   if (v.u === uid) updateSeen();
-  if (v.u !== uid && window.LES.MONEY_WORDS.test(v.t)) {
-    const f = document.createElement("div"); f.className = "flag"; f.textContent = "⚠️ 對方提到金錢或連結，請小心詐騙"; $("msgs").appendChild(f);
-  } else if (window.LES.CONTACT_WORDS.test(v.t) && !contactTipShown) {
+  if (window.LES.CONTACT_WORDS.test(v.t) && !APP_RE.test(v.t) && !contactTipShown) {
     contactTipShown = true;
     sys("💡 要交換聯絡方式嗎？覺得聊得來再給就好，也可以先多聊幾句再決定。");
   }
@@ -1038,7 +1047,7 @@ function setTyping(on){
   const r = db.ref("rooms/" + roomId + "/typing/" + uid);
   (on ? r.set(true) : r.remove()).catch(() => {});
 }
-function sys(t, warn, red){ const el = document.createElement("div"); el.className = "sys" + (warn ? " w" : "") + (red ? " red" : ""); el.textContent = t; $("msgs").appendChild(el); $("msgs").scrollTop = $("msgs").scrollHeight; }
+function sys(t, warn, red, care){ const el = document.createElement("div"); el.className = "sys" + (warn ? " w" : "") + (red ? " red" : "") + (care ? " care" : ""); el.textContent = t; $("msgs").appendChild(el); $("msgs").scrollTop = $("msgs").scrollHeight; }
 function ended(reason, skipped){
   if (!roomId) return;
   if (Date.now() - chatStart >= window.LES.QUICK_SKIP_SEC * 1000) resetSkips();
@@ -1106,13 +1115,21 @@ const CONTACT_RE = window.LES.CONTACT_LOCK_WORDS;
 // 對方訊息出現這些字：只在自己這邊跳提醒（對方看不到），每段聊天各提醒一次
 // 網址一律不能傳（防詐騙）
 const URL_RE = window.LES.URL_WORDS;
-// 提到通訊／交友軟體：連續跳 3 則紅字警告（自己和對方的訊息都算；60 秒內不重複）
+// 聊天室安全提醒：安全類別（設定區 SAFETY_RULES）＋通訊／交友軟體，連續跳 3 則
 const APP_RE = window.LES.APP_WORDS;
-let appWarnAt = 0;
-function appWarn(t){
-  if (!APP_RE.test(t) || Date.now() - appWarnAt < 60000) return;
-  appWarnAt = Date.now();
-  ["⚠️ 偵測到通訊或交友軟體名稱，請保護自身安全","⚠️ 切勿過於相信他人，不要給錢、帳號密碼或個人資料","⚠️ 提到匯款、投資、借錢、買點數的，幾乎都是詐騙"].forEach(m => sys(m, true, true));
+const APP_LINES = ["⚠️ 偵測到通訊或交友軟體名稱，請保護自身安全","⚠️ 切勿過於相信他人，不要給錢、帳號密碼或個人資料","⚠️ 提到匯款、投資、借錢、買點數的，幾乎都是詐騙"];
+const warnAt = {};
+function safetyWarn(v){
+  const t = v.t || ""; if (!t) return;
+  const rules = window.LES.SAFETY_RULES.concat([{ key: "app", tone: "red", re: APP_RE, lines: APP_LINES }]);
+  for (const r of rules) {
+    if (!r.re.test(t)) continue;
+    if (Date.now() - (warnAt[r.key] || 0) < 60000) continue;
+    warnAt[r.key] = Date.now();
+    const lines = r.lines || (v.u === uid ? r.self : r.peer);
+    lines.forEach(m => sys(m, r.tone === "red", r.tone === "red", r.tone === "care"));
+    return; // 一則訊息只跳一類
+  }
 }
 const MALE_RE = /我(?:是|就是)?男(?:生|的|性|人)?|男的|帥哥|哥哥/;
 const SCAM_RE = /加\s*(?:賴|line)|line\s*id|投資|匯款|轉帳|點數|虛擬貨幣|加密貨幣|usdt|比特幣|博弈|兼職|https?:\/\/|www\.|t\.me/i;
