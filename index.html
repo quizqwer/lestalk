@@ -39,7 +39,7 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 8,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 9,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 3,          // 所有類別加起來
   BAN_RULES: { "詐騙、推銷、要錢": 1, "未成年": 1, "確認是男性": 1, "疑似男性": 2, "疑似男生或冒充身分": 2, "冒充身分（例如不是女生）": 2 },
@@ -249,7 +249,7 @@ textarea{resize:none}
 .sheet{background:var(--surface);border-radius:24px;padding:20px;width:100%;max-width:520px;max-height:100%;overflow-y:auto;overscroll-behavior:contain}
 html.modal-open,html.modal-open body{overflow:hidden}
 .sheet .btn{margin-top:10px}
-.site-foot .fb-pill.sp-pill{margin-bottom:4px}
+.foot-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:14px 0 4px}.site-foot .foot-btns .fb-pill{margin:0}
 </style>
 </head>
 <body>
@@ -296,11 +296,12 @@ html.modal-open,html.modal-open body{overflow:hidden}
       <a href="privacy.html">隱私權政策</a>
       <a href="safety.html">安全守則</a>
       <a href="about.html">關於我們</a>
-      <a href="partner.html">品牌合作</a>
     </nav>
-    <p>LEStalk © 2026・<a href="https://quizqwer.github.io/">女同人格 × 測驗小站</a>・<button type="button" class="clear-data">清除我的資料</button></p>
-    <a class="fb-pill sp-pill" href="https://houo.bobaboba.me" target="_blank" rel="noopener">☕ 贊助站長，讓網站變得更好</a>
-    <button type="button" class="fb-pill" data-fb="1">💬 回報給站長</button>
+    <div class="foot-btns">
+      <a class="fb-pill" href="partner.html">🤝 品牌合作</a>
+      <a class="fb-pill" href="https://houo.bobaboba.me" target="_blank" rel="noopener">☕ 讓網站變得更好</a>
+    </div>
+    <p>LEStalk © 2026・<a href="https://quizqwer.github.io/">女同人格 × 測驗小站</a><br><button type="button" class="clear-data">清除我的資料</button>・<button type="button" class="clear-data" data-fb="1">回報給站長</button></p>
   </footer>
 </main>
 
