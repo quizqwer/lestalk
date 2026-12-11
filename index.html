@@ -39,7 +39,7 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 6,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 7,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 3,          // 所有類別加起來
   BAN_RULES: { "詐騙、推銷、要錢": 1, "未成年": 1, "確認是男性": 1, "疑似男性": 2, "疑似男生或冒充身分": 2, "冒充身分（例如不是女生）": 2 },
@@ -897,6 +897,8 @@ function openRoom(id){
   const room = db.ref("rooms/" + id);
   // 不再「一斷線就刪聊天室」：手機切 App、鎖螢幕、網路閃一下都會斷線，改成先標記「斷線」，24 小時內回來都能繼續聊（網頁重新載入也會自動回到這間）
   $("msgs").innerHTML = ""; show("chat"); contactTipShown = false; clearReply(); startRoomTimers();
+  // 新配對時說明換人規則（每台手機只出現前 3 次）
+  if (!back) { const rn = store.get("les_rulenote", 0); if (rn < 3) { store.set("les_rulenote", rn + 1); sys("🛡️ 為了保護大家的安全，配對後 " + window.LES.NEXT_LOCK_SEC + " 秒內不能換人，太快離開也要休息一下。這樣可以減少一直刷人、騷擾和詐騙 💛"); } }
   $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人"; $("endbar").classList.add("hide"); $("composer").classList.remove("hide");
   room.once("value", s => {
     const r = s.val(); if (!r) return ended();
@@ -1103,7 +1105,7 @@ function showCool(){
   const txt = () => { const sec = Math.ceil(coolLeft() / 1000); return "還有 " + (sec >= 60 ? Math.floor(sec / 60) + " 分 " + String(sec % 60).padStart(2, "0") + " 秒" : sec + " 秒") + "就能繼續配對"; };
   const dur = store.get("les_cooldur", 60000) || 60000;
   const pct = () => Math.round(100 - coolLeft() / dur * 100) + "%";
-  sheet("<h2>先休息一下下 🌙</h2><p class='muted' style='margin:0 0 10px'>妳連續好幾次很快就換人，所以要先休息一下。這不是當機，也不是被停權喔，時間到就能繼續配對。<br>之後只要跟任何一個人好好聊超過 1 分鐘，就會重新計算。</p>" +
+  sheet("<h2>先休息一下下 🌙</h2><p class='muted' style='margin:0 0 10px'>妳連續很快就換人或離開，所以要先休息一下。這不是當機，也不是被停權喔，時間到就能繼續配對。<br>為了保護大家的安全，這樣可以減少一直刷人、騷擾和詐騙 💛<br>之後只要跟任何一個人好好聊超過 1 分鐘，就會重新計算。</p>" +
     "<div class='cool-bar'><i id='cool-bar' style='width:" + pct() + "'></i></div><p class='muted' id='cool-t' style='margin:0 0 14px;font-weight:700'>" + txt() + "</p><button class='btn' data-x='1'>好</button>");
   const tm = setInterval(() => { const el = $("cool-t"), bar = $("cool-bar"); if (bar) bar.style.width = pct(); if (!el || !coolLeft()) { clearInterval(tm); if (el) el.textContent = "可以繼續配對囉 💛"; if (bar) bar.style.width = "100%"; return; } el.textContent = txt(); }, 1000);
   $("sheet").onclick = e => { if (e.target.closest("button")) { clearInterval(tm); closeSheet(); } };
