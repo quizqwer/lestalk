@@ -39,7 +39,7 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 15,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 16,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 3,          // 所有類別加起來
   BAN_RULES: { "詐騙、推銷、要錢": 1, "未成年": 1, "確認是男性": 1, "疑似男性": 2, "疑似男生或冒充身分": 2, "冒充身分（例如不是女生）": 2 },
@@ -137,7 +137,7 @@ h2{font-size:19px;margin:0 0 10px}
 .check.small{font-size:13.5px;color:var(--soft);margin:8px 0 4px;line-height:1.6}
 .check a{color:var(--accent)}
 .b-resume{display:block;width:100%;margin:0 0 14px;box-shadow:0 8px 20px rgba(60,110,99,.25)}.b-resume.hide{display:none}
-.clear-data{font:inherit;font-size:12px;color:var(--soft);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+.clear-data,.foot-link{font:inherit;font-size:12px;color:var(--soft);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
 .check input{width:22px;height:22px;accent-color:var(--accent);flex:none;margin-top:2px}
 label.f{display:block;font-weight:700;font-size:14.5px;margin:14px 0 6px}
 select,input[type=text],textarea{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;background:var(--surface);font-size:16px}
@@ -244,11 +244,10 @@ textarea{resize:none}
 .more-rules{margin:0 0 10px;font-size:14px;color:var(--soft)}
 .more-rules summary{cursor:pointer;text-decoration:underline;padding:4px 0}
 .gate .check{margin:6px 0 10px}
-.inapp{position:relative;background:#fff8e6;border:1px solid #ecd9a6;border-radius:16px;padding:12px 40px 12px 14px;margin:0 0 12px;font-size:14px;line-height:1.5}
-.inapp b{display:block;margin-bottom:2px}
-.inapp span{display:block;color:var(--soft)}
-.inapp-copy{margin-top:8px;font-size:13.5px;font-weight:700;padding:6px 14px;border-radius:999px;background:var(--accent);color:#fff}
-.inapp-x{position:absolute;top:6px;right:8px;background:none;font-size:16px;color:var(--soft);padding:6px}
+.inapp{display:block;width:100%;box-sizing:border-box;background:#fff8e6;border:1.5px solid #e6c97a;border-radius:18px;padding:18px 18px 16px;margin:0 0 14px;font-size:15.5px;line-height:1.6}
+.inapp b{display:block;margin-bottom:4px;font-size:17.5px;color:#8a5a00}
+.inapp span{display:block;color:var(--ink)}html.dark .inapp b{color:#f0cf7a}
+.inapp-copy{display:block;width:100%;margin-top:12px;font-size:15.5px;font-weight:700;padding:12px 14px;border-radius:999px;background:var(--accent);color:#fff;border:0}
 .qcats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qcats .btn{margin:0}
 .qcard{align-self:center;width:min(92%,420px);background:var(--surface);border:1.5px dashed var(--accent);border-radius:18px;padding:12px 16px;text-align:center}
 .qcard small{display:block;font-size:12px;color:var(--soft);font-weight:700}
@@ -269,10 +268,10 @@ html.modal-open,html.modal-open body{overflow:hidden}
 <main id="s-gate" class="wrap">
   <div class="brand"><div class="logo"><svg class="logo-svg" viewBox="28 12 491 256" role="img" aria-label="LEStalk"><g fill="none" stroke-width="11.6"><path d="M48,128 A104,104 0 0 1 256,128" stroke="#e8504a"/><path d="M59,128 A93,93 0 0 1 245,128" stroke="#f39a3c"/><path d="M70,128 A82,82 0 0 1 234,128" stroke="#f4cf47"/><path d="M81,128 A71,71 0 0 1 223,128" stroke="#5bb36a"/><path d="M92,128 A60,60 0 0 1 212,128" stroke="#4a90d9"/><path d="M103,128 A49,49 0 0 1 201,128" stroke="#8a5cc7"/></g><path fill="#211f1c" d="M46.0 225.0H108.875V204.625H71.25V131.875H46.0Z M116.375 225.0H183.25V204.625H141.625V187.875H180.0V168.0H141.625V152.25H183.5V131.875H116.375Z M230.6875 226.125C254.25 226.125 268.4375 215.9375 268.4375 197.5C268.4375 183.375 259.875 173.375 239.3125 169.0L231.6875 167.375C222.875 165.5 219.1875 162.9375 219.1875 158.5C219.1875 154.375 222.625 151.375 230.4375 151.375C238.625 151.375 242.5 154.9375 242.9375 161.0H267.1875C267.0625 142.75 253.0 130.625 230.4375 130.625C208.3125 130.625 192.8125 142.5625 192.8125 160.25C192.8125 174.8125 202.875 183.0 219.3125 186.5L228.6875 188.5C239.0 190.6875 242.6875 193.3125 242.6875 197.5C242.6875 202.125 238.375 205.375 230.3125 205.375C220.5625 205.375 214.875 200.8125 214.4375 192.25H190.4375C190.5625 215.625 206.375 226.125 230.6875 226.125Z"/><path fill="#3c6e63" d="M317.3125 155.125H305.3125V138.5H280.1875V155.125H271.3125V173.375H280.1875V204.875C280.1875 218.8125 288.1875 226.0625 303.875 226.0625C308.375 226.0625 313.4375 225.625 319.1875 224.0625L316.1875 206.125C315.25 206.4375 311.5625 206.9375 310.0625 206.9375C306.75 206.9375 305.3125 205.5 305.3125 202.5625V173.375H317.3125Z M345.0625 226.125C354.125 226.125 360.9375 223.0 365.1875 215.125H365.6875V225.0H389.1875V177.125C389.1875 164.25 376.4375 154.25 356.5625 154.25C336.9375 154.25 326.25 163.8125 324.3125 175.5L346.9375 177.75C347.75 173.5 351.4375 171.5 356.1875 171.5C361.0 171.5 364.0625 173.5625 364.0625 177.125V177.375C364.0625 181.4375 359.625 182.6875 347.9375 183.5C333.5 184.5625 322.3125 190.4375 322.3125 205.75C322.3125 219.625 331.625 226.125 345.0625 226.125ZM353.1875 210.25C348.9375 210.25 345.9375 208.1875 345.9375 204.25C345.9375 200.6875 348.4375 197.9375 354.3125 197.0C358.25 196.375 361.625 195.5625 364.3125 194.5V200.25C364.3125 206.625 358.875 210.25 353.1875 210.25Z M425.0625 131.875H399.9375V225.0H425.0625Z M435.8125 225.0H460.9375V205.125L464.6875 200.375L478.9375 225.0H507.5625L483.1875 185.75L506.9375 155.125H478.6875L461.8125 178.625H460.9375V131.875H435.8125Z"/></svg></div><div class="tools"><button type="button" class="icon-btn theme-btn" aria-label="切換夜間模式">🌙</button><div class="online" id="online1"><i></i>連線中…</div></div></div>
   <div id="admin-stats" class="astats hide"></div>
-  <div class="inapp hide" id="inapp">
-    <button type="button" class="inapp-x" id="inapp-x" aria-label="關閉">✕</button>
-    <b id="inapp-t">用 App 裡的瀏覽器打開，聊天容易不見</b>
-    <span>建議按右上角「⋯」→「在瀏覽器開啟」，用 Safari 或 Chrome 會更順。</span>
+  <div class="inapp hide" id="inapp" role="alert">
+    <b>⚠️ 請一定要用瀏覽器開啟</b>
+    <span id="inapp-t">用 App 裡面直接打開的話，使用時可能會發生聊天室消失的情況。</span>
+    <span>請複製網址，貼到 Safari 或 Chrome 打開 👇</span>
     <button type="button" class="inapp-copy" id="inapp-copy">複製網址</button>
   </div>
   <button type="button" class="btn b-resume hide">💬 回到剛剛的聊天 →</button>
@@ -311,7 +310,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
       <a class="fb-pill" href="partner.html">🤝 品牌合作</a>
       <a class="fb-pill" href="https://houo.bobaboba.me" target="_blank" rel="noopener">☕ 讓網站變得更好</a>
     </div>
-    <p>LEStalk © 2026・<a href="https://quizqwer.github.io/">女同人格 × 測驗小站</a><br><button type="button" class="clear-data">清除我的資料</button>・<button type="button" class="clear-data" data-fb="1">回報給站長</button></p>
+    <p>LEStalk © 2026・<a href="https://quizqwer.github.io/">女同人格 × 測驗小站</a><br><button type="button" class="clear-data">清除我的資料</button>・<button type="button" class="foot-link" data-fb="1">回報給站長</button></p>
   </footer>
 </main>
 
@@ -448,7 +447,7 @@ if (ADMIN_KEY && window.LES.FEEDBACK_URL) {
     box.classList.remove("hide");
   }).catch(() => {});
 }
-const store = { get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
+const store = { get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} if (k === "les_room" && v === null) clearChatMark(); } };
 // ---------- 夜間模式 ----------
 function applyTheme(){
   const dark = document.documentElement.classList.contains("dark");
@@ -811,13 +810,29 @@ $("cancel").addEventListener("click", async () => { cleanup(); setPresence("b");
 // ---------- Threads 內建瀏覽器提示 ----------
 // Threads、IG、FB、LINE 裡的瀏覽器：關掉時常清掉網頁資料，聊天室會回不去
 const INAPP = [[/Barcelona/i, "Threads"], [/Instagram/i, "IG"], [/FBAN|FBAV|FB_IAB/i, "Facebook"], [/ Line\//i, "LINE"]].find(([re]) => re.test(navigator.userAgent));
-if (INAPP && !store.get("les_inapp_x", false)) { $("inapp-t").textContent = "用 " + INAPP[1] + " 打開，聊天容易不見或閃退"; $("inapp").classList.remove("hide"); }
-$("inapp-x").addEventListener("click", () => { $("inapp").classList.add("hide"); store.set("les_inapp_x", true); });
-$("inapp-copy").addEventListener("click", async () => {
+// 用 Threads／IG／LINE 等 App 內的瀏覽器開啟：每次都提醒（切換 App 時資料常被清掉，聊天室會消失）
+if (INAPP) { $("inapp-t").textContent = "用 " + INAPP[1] + " App 裡面直接打開的話，使用時可能會發生聊天室消失的情況。"; $("inapp").classList.remove("hide"); }
+async function copySiteUrl(btn){
   const url = location.origin + location.pathname;
-  try { await navigator.clipboard.writeText(url); $("inapp-copy").textContent = "✓ 已複製，貼到瀏覽器打開"; }
+  try { await navigator.clipboard.writeText(url); if (btn) btn.textContent = "✓ 已複製，貼到 Safari 或 Chrome 打開"; }
   catch(e) { prompt("長按複製這個網址，貼到 Safari 或 Chrome：", url); }
-});
+}
+$("inapp-copy").addEventListener("click", e => copySiteUrl(e.currentTarget));
+// 聊天中在網址加記號（#chat-時間）。App 把網頁資料清掉、重新載入時，網址通常還在：
+// 有記號、但手機裡找不到聊天室 → 跟她說明聊天室為什麼不見了
+function clearChatMark(){ try { if (/^#chat-/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch(e) {} }
+function setChatMark(){ try { history.replaceState(null, "", location.pathname + location.search + "#chat-" + Date.now()); } catch(e) {} }
+(function lostChatCheck(){
+  const m = location.hash.match(/^#chat-(\d+)$/); if (!m) return;
+  const lost = !store.get("les_room", null) && Date.now() - Number(m[1]) < 24 * 3600e3;
+  clearChatMark(); if (!lost) return;
+  logEvt("聊天室資料被清掉");
+  const why = INAPP ? "妳是用 " + INAPP[1] + " App 裡的瀏覽器開啟的，切換 App 時，App 把網頁的資料清掉了，所以回不去剛剛的聊天室。" : "切換 App 時，網頁被重新載入、資料不見了，所以回不去剛剛的聊天室。";
+  setTimeout(() => {
+    sheet("<h2>剛剛的聊天室不見了 😢</h2><p class='muted' style='margin:0 0 8px'>" + why + "</p><p class='muted' style='margin:0 0 14px'>這不是對方離開，也不是網站壞掉。下次請複製網址，用 Safari 或 Chrome 打開，切出去再回來就不會消失了。</p><button class='btn' id='lost-copy'>複製網址</button><button class='btn ghost' data-x='1'>知道了</button>");
+    $("sheet").onclick = e => { if (e.target.id === "lost-copy") copySiteUrl(e.target); else if (e.target.closest("[data-x]")) closeSheet(); };
+  }, 700);
+})();
 
 // ---------- 在線人數：閒置的人不算 ----------
 let presence = "b", connected = false, idleOff = false, lastActive = Date.now(), hiddenAt = 0;
@@ -922,7 +937,7 @@ window.addEventListener("pagehide", () => { if (roomId) { if (nextLockLeft() > 0
 // 事件次數統計（只記事件名稱和時間，不記是誰、不記內容）
 function logEvt(ev){
   if (!window.LES.FEEDBACK_URL) return;
-  try { fetch(window.LES.FEEDBACK_URL, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ kind: "evt", ev: ev }) }); } catch(e){}
+  try { fetch(window.LES.FEEDBACK_URL, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ kind: "evt", ev: ev }) }).catch(() => {}); } catch(e){}
 }
 
 // ---------- 聊天 ----------
@@ -951,7 +966,8 @@ function openRoom(id){
   chatStart = back && saved && saved.start ? saved.start : Date.now(); msgCount = 0; myMsgs = 0; peerMsgs = 0; chatLogged = false; chatRoom = id;
   const room = db.ref("rooms/" + id);
   // 不再「一斷線就刪聊天室」：手機切 App、鎖螢幕、網路閃一下都會斷線，改成先標記「斷線」，24 小時內回來都能繼續聊（網頁重新載入也會自動回到這間）
-  $("msgs").innerHTML = ""; show("chat"); contactTipShown = false; clearReply(); startRoomTimers();
+  $("msgs").innerHTML = ""; show("chat"); contactTipShown = false; clearReply(); startRoomTimers(); setChatMark();
+  if (!back && INAPP) { logEvt("App內瀏覽器配對"); sys("⚠️ 妳現在是用 " + INAPP[1] + " App 裡的瀏覽器開的，切換 App 時聊天室可能會消失。建議複製網址，用 Safari 或 Chrome 打開。", true); }
   // 新配對時說明換人規則（每台手機只出現前 3 次）
   if (!back) { const rn = store.get("les_rulenote", 0); if (rn < 3) { store.set("les_rulenote", rn + 1); sys("🛡️ 為了保護大家的安全，配對後 " + window.LES.NEXT_LOCK_SEC + " 秒內不能換人，太快離開也要休息一下。這樣可以減少一直刷人、騷擾和詐騙 💛"); } }
   $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人"; $("endbar").classList.add("hide"); $("composer").classList.remove("hide");
@@ -1032,13 +1048,28 @@ function openRoom(id){
       peerSeen = true;
     } else if (v === "skip") { ended("對方換人", true);
     } else if (v === "left" || peerSeen) { ended(); }
-  }, () => ended());   // 聊天室被刪掉（對方離開）時會讀不到 → 當作對方離開
+  }, () => verifyThen(() => ended()));   // 讀不到：可能是對方離開刪掉了聊天室，也可能只是網路閃斷 → 先確認再結束
   offs.push(() => room.child("state").off("value", st), () => clearTimeout(awayTimer), () => clearTimeout(offTimer), () => myState.onDisconnect().cancel());
   // 已讀：對方看過哪一則
   const rd = room.child("read").on("value", s => { const r = s.val() || {}; peerRead = Object.keys(r).filter(k => k !== uid).map(k => r[k])[0] || ""; updateSeen(); });
   offs.push(() => room.child("typing").off("value", typ), () => room.child("read").off("value", rd), () => myTyping.onDisconnect().cancel());
+  // 網路閃斷防誤判：先等一下、最多確認 3 次。聊天室其實還在 → 重新接回去；真的刪掉了 → 才結束
+  let verifying = false;
+  const verifyThen = async fn => {
+    if (roomId !== id || verifying) return; verifying = true;
+    for (let i = 0; i < 3; i++) {
+      await new Promise(r => setTimeout(r, 2500));
+      if (roomId !== id) { verifying = false; return; }
+      try {
+        const s = await db.ref("rooms/" + id + "/members/" + uid).once("value");
+        if (s.exists()) { verifying = false; cleanup(); roomId = null; resuming = true; return openRoom(id); }
+        break;
+      } catch(e) { if (/permission/i.test(String((e && (e.code || e.message)) || ""))) break; }
+    }
+    verifying = false; if (roomId === id) fn();
+  };
   const goneNow = () => { if (roomId !== id) return; if (awayFor() > IDLE_END) { cleanup(); roomId = null; setPresence("b"); store.set("les_room", null); idleClosed("self"); } else ended(); };
-  const gone = room.child("members").on("value", s => { if (!s.exists()) goneNow(); }, goneNow);
+  const gone = room.child("members").on("value", s => { if (!s.exists()) verifyThen(goneNow); }, () => verifyThen(goneNow));
   offs.push(() => msgs.off("child_added", add), () => room.child("members").off("value", gone));
   setTimeout(fitChat, 50);
 }
@@ -1401,6 +1432,7 @@ async function clearMyData(){
   confirmBox("清除我的資料？", "會刪除存在這個裝置上的小卡和設定，並換一個新的匿名代碼。正在聊天的話會先離開聊天室。", "清除", async () => {
     try { if (roomId) await quick(leave("清除資料")); } catch(e) {}
     if (db && uid) { await quick(db.ref("queue/" + uid).remove()); await quick(db.ref("qp/" + uid).remove()); await quick(db.ref("online/" + uid).remove()); }
+    clearChatMark();
     try { Object.keys(localStorage).filter(k => k.indexOf("les_") === 0).forEach(k => localStorage.removeItem(k)); } catch(e) {}
     try { const u = firebase.auth().currentUser; if (u) await quick(u.delete()); } catch(e) {}
     try { await quick(firebase.auth().signOut()); } catch(e) {}
