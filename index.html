@@ -39,7 +39,7 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 16,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 17,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 3,          // 所有類別加起來
   BAN_RULES: { "詐騙、推銷、要錢": 1, "未成年": 1, "確認是男性": 1, "疑似男性": 2, "疑似男生或冒充身分": 2, "冒充身分（例如不是女生）": 2 },
@@ -332,6 +332,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
     <label class="check small hide" id="ids-ok-wrap"><input type="checkbox" id="ids-ok"> <span>我同意把自我認同顯示給配對對象，聊天結束即刪除，可隨時取消（<a href="privacy.html" target="_blank">隱私權政策</a>）。</span></label>
     <label class="f" for="p-intro">一句話自介（必填）</label>
     <textarea id="p-intro" rows="2" maxlength="40" placeholder="例如：最近在追劇，想找人聊天"></textarea>
+    <div class="hint">如果妳很在意 T／P 這類標籤，可以寫在這裡喔</div>
     <div class="hint">不要寫 LINE、IG、電話這類聯絡方式。</div>
   </div>
   <button class="btn" id="go2">開始配對</button>
