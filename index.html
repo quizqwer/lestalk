@@ -39,7 +39,7 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 10,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 11,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 3,          // 所有類別加起來
   BAN_RULES: { "詐騙、推銷、要錢": 1, "未成年": 1, "確認是男性": 1, "疑似男性": 2, "疑似男生或冒充身分": 2, "冒充身分（例如不是女生）": 2 },
@@ -677,7 +677,7 @@ function showNextWait(){
   }, 1000);
   $("sheet").onclick = e => { if (e.target.closest("button")) { clearInterval(tm); closeSheet(); } };
 }
-async function findMatch(){
+async function findMatch(requeueing){
   if (coolLeft()) return showCool();
   if (store.get("les_nextok", 0) > Date.now()) return showNextWait();
   if (await checkVersion()) return;
@@ -699,7 +699,7 @@ async function findMatch(){
     }
   }
   if (await isBanned()) return show("s-banned");
-  trapBack(); show("s-wait"); $("wait-t").textContent = "正在幫妳找聊天對象"; setPresence("w"); waitStarted = Date.now();
+  trapBack(); show("s-wait"); $("wait-t").textContent = "正在幫妳找聊天對象"; setPresence("w"); if (!requeueing || !waitStarted) waitStarted = Date.now();
   $("wait-q").textContent = "";
   $("wait-long").classList.add("hide"); clearTimeout(window._lt); window._lt = setTimeout(() => $("wait-long").classList.remove("hide"), 60000);
   startWaitAnim();
@@ -735,6 +735,20 @@ async function findMatch(){
     try { await scanAndClaim(myTs); } catch(e){} busy = false;
   }, 4000);
   offs.push(() => m.off("value", cb), () => clearInterval(timer), () => clearTimeout(window._lt));
+  // 防卡住：網路閃斷或切到別的 App 時，系統會自動刪掉等待區裡她的那一筆（onDisconnect），
+  // 重新連上後畫面還在轉圈，但別人已經配不到她。發現自己不在等待區、5 秒內也沒配到人，就自動重新排隊
+  let goneT = null;
+  const qcb = q.on("value", s => { clearTimeout(goneT); const v = s.val(); if (v && v.ts) return; goneT = setTimeout(requeueWait, 5000); });
+  offs.push(() => q.off("value", qcb), () => clearTimeout(goneT));
+}
+let needRequeue = false;
+async function requeueWait(){
+  if (roomId || presence !== "w" || $("s-wait").classList.contains("hide")) return;
+  if (document.visibilityState === "hidden") { needRequeue = true; return; } // 回到畫面再重新排隊
+  needRequeue = false;
+  let mv = null; try { mv = (await db.ref("match/" + uid).once("value")).val(); } catch(e) {}
+  if (mv || roomId || presence !== "w") return; // 其實已經有人配到她了，讓原本的流程接手
+  cleanup(); findMatch(true);
 }
 // 規則：等配對時切到別的 App——馬上標記「暫時不在」（別人配不到她），超過 1 分鐘就取消排隊、讓出位子
 let waitDropped = false;
@@ -755,6 +769,7 @@ document.addEventListener("visibilitychange", () => {
   if (presence === "w" && !roomId && awayFor() > 3 * 60000) dropWait(); // 手機在背景時計時器會停，回來時補判斷
   else if (presence === "w") db.ref("queue/" + uid + "/h").remove().catch(() => {});
   if (waitDropped) setTimeout(askRestart, 300);
+  else if (needRequeue) setTimeout(requeueWait, 300);
 });
 $("cancel").addEventListener("click", async () => { cleanup(); setPresence("b"); db.ref("qp/" + uid).remove().catch(() => {}); await db.ref("queue/" + uid).remove(); show("s-profile"); });
 
