@@ -39,7 +39,7 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 7,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 8,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 3,          // 所有類別加起來
   BAN_RULES: { "詐騙、推銷、要錢": 1, "未成年": 1, "確認是男性": 1, "疑似男性": 2, "疑似男生或冒充身分": 2, "冒充身分（例如不是女生）": 2 },
@@ -49,6 +49,7 @@ window.LES = {
   SKIP_WARN_AT: 1,         // 連續快速跳過（換人或離開）第幾次先提醒
   SKIP_COOL_AT: 2,         // 第幾次開始冷卻
   COOL_STEPS_MIN: [3, 10, 30], // 冷卻分鐘：第 1 次、第 2 次、之後每次都用最後一個
+  EVIDENCE_MSGS: 50,       // 檢舉存證最多保存幾則訊息
   NEW_ID_WAIT_SEC: 30,     // 新身分第一次配對前要等幾秒
   MATCH_PREFER_SEC: 20,    // 先找同年齡層、同區域幾秒，之後誰都可以
   CONTACT_LOCK_MIN: 5,     // 配對後幾分鐘內不能傳 LINE ID、電話、IG 帳號
@@ -268,9 +269,9 @@ html.modal-open,html.modal-open body{overflow:hidden}
   <div class="card gate">
     <p class="muted" style="margin:0">女同人格 × 測驗小站</p>
     <h1>喜歡女生的人的匿名聊天室</h1>
-    <p style="margin:0 0 12px">女同志、雙性戀、泛性戀、跨性別女性、非二元、還在探索的人都歡迎。不用註冊，填張小卡就能開聊，聊完訊息就消失。</p>
+    <p style="margin:0 0 12px">女同志、雙性戀、泛性戀、跨性別女性、非二元、還在探索的人都歡迎。不用註冊，填張小卡就能開聊，按離開後訊息就刪除。</p>
     <ol class="rules">
-      <li>僅限滿 18 歲。</li>
+      <li>僅限滿 18 歲。這裡是給認同自己是女性、跨性別女性或非二元，而且喜歡女生的人。</li>
       <li>尊重彼此，不騷擾、不歧視、不傳色情，不以外表、聲音或性別認同質疑別人。</li>
       <li>詐騙、未成年、確認是男性，一被檢舉就停權。</li>
     </ol>
@@ -279,12 +280,13 @@ html.modal-open,html.modal-open body{overflow:hidden}
       <ol class="rules">
         <li>不能傳圖片和網址（防詐騙）；有些字詞會被擋下。剛配對時不能傳 LINE、電話、IG 帳號，也不能馬上換人。</li>
         <li>聊得來可以交換聯絡方式，但小卡上不能放。</li>
-        <li>聊天結束後訊息會刪除，我們不留存對話。</li>
+        <li>按離開或換人後，訊息就會刪除；沒人離開的聊天室最多保留 24 小時。檢舉時選擇附上的存證會另外保存 180 天。</li>
         <li>不要匯款、不要給身分證或銀行帳戶、不要點陌生連結；說要投資、借錢、買點數、代購、高薪兼職的，幾乎都是詐騙。</li>
         <li>剛認識就急著要妳加 LINE、IG 的，也要多留意。</li>
       </ol>
     </details>
-    <label class="check"><input type="checkbox" id="ok18"> <span>我已滿 18 歲，認同自己是女性、跨性別女性或非二元，而且喜歡女生，並同意<a href="terms.html" target="_blank">使用條款</a>、<a href="privacy.html" target="_blank">隱私權政策</a>與<a href="safety.html" target="_blank">安全守則</a></span></label>
+    <label class="check"><input type="checkbox" id="ok18"> <span>我已滿 18 歲</span></label>
+    <label class="check"><input type="checkbox" id="okTerms"> <span>我同意<a href="terms.html" target="_blank">使用條款</a>、<a href="privacy.html" target="_blank">隱私權政策</a>與<a href="safety.html" target="_blank">安全守則</a></span></label>
     <button class="btn" id="go1" disabled>開始</button>
   </div>
   <footer class="site-foot">
@@ -566,9 +568,9 @@ function syncIdsOk(){
 $("p-ids").addEventListener("change", syncIdsOk);
 syncIdsOk(); // 帶回上次的小卡時，也一起顯示同意勾選（要重新勾）
 // ---------- 入口 ----------
-$("ok18").addEventListener("change", e => $("go1").disabled = !e.target.checked);
+["ok18","okTerms"].forEach(id => $(id).addEventListener("change", () => syncGo()));
 // 重新整理時 Safari 會自動保留勾勾，但不會觸發 change：打開網頁時再對一次，免得勾了卻按不了「開始」
-const syncGo = () => { $("go1").disabled = !$("ok18").checked; };
+function syncGo(){ $("go1").disabled = !($("ok18").checked && $("okTerms").checked); }
 syncGo(); window.addEventListener("load", syncGo); window.addEventListener("pageshow", syncGo); setTimeout(syncGo, 300);
 $("go1").addEventListener("click", () => { history.pushState({ les: "p" }, ""); show("s-profile"); });
 $("p-back").addEventListener("click", () => { if (history.state && history.state.les === "p") history.back(); else show("s-gate"); });
@@ -1205,9 +1207,9 @@ $("b-report").addEventListener("click", () => {
       const reason = b.dataset.r, target = peerUid, room = roomId; let detail = "";
       const finish = async keep => {
         blocked.add(target); store.set("les_blocked", [...blocked]);
-        // 兒少性剝削防制條例第 8 條：疑似未成年、騷擾或色情的檢舉，檢舉人可選擇附上最近 20 則訊息存證（只保存 180 天、只提供給警察或司法機關）
+        // 檢舉存證：未成年、騷擾或色情、詐騙、確認是男性，檢舉人可選擇附上最近 50 則訊息（保存 180 天；只提供給出示正式公文的警察或司法機關）
         if (keep && room) try {
-          const snap = await db.ref("rooms/" + room + "/messages").limitToLast(20).once("value");
+          const snap = await db.ref("rooms/" + room + "/messages").limitToLast(window.LES.EVIDENCE_MSGS).once("value");
           const msgs = []; snap.forEach(c => { const v = c.val(); if (v && v.t) msgs.push({ u: v.u === uid ? "reporter" : "reported", t: String(v.t).slice(0, 300), ts: v.ts || 0 }); });
           await db.ref("evidence/" + target + "/" + uid).set({ r: reason, ts: TS, room: room, msgs: msgs.length ? msgs : [{ u: "none", t: "(沒有訊息)", ts: 0 }] });
         } catch(err){}
@@ -1215,8 +1217,8 @@ $("b-report").addEventListener("click", () => {
         closeSheet(); await leave("檢舉"); sys("已經檢舉並離開，謝謝妳讓這裡更安全 🤍"); findMatch();
       };
       const askKeep = () => {
-      if (reason !== "未成年" && reason !== "騷擾或色情") return finish(false);
-      sheet("<h2>要附上對話當證據嗎？</h2><p class='muted' style='margin:0 0 14px'>會保存這段聊天最近 20 則訊息，只保存 180 天，只有在警察或司法機關依法要求時才會提供，其他時候誰都看不到。不附上也一樣會檢舉。</p><button class='btn' data-k='1'>附上證據並檢舉</button><button class='btn ghost' data-k='0'>只檢舉，不附上</button>");
+      if (!["未成年","騷擾或色情","詐騙、推銷、要錢","確認是男性"].includes(reason)) return finish(false);
+      sheet("<h2>要附上對話當證據嗎？</h2><p class='muted' style='margin:0 0 14px'>會保存這段聊天最近 " + window.LES.EVIDENCE_MSGS + " 則訊息，保存 180 天，只有警察或司法機關出示正式公文時才會提供，其他使用者都看不到。不附上也一樣會檢舉。<br>遇到嚴重的事，也請自己截圖並報警（110、165、113）。</p><button class='btn' data-k='1'>附上證據並檢舉</button><button class='btn ghost' data-k='0'>只檢舉，不附上</button>");
       $("sheet").onclick = e2 => { const b2 = e2.target.closest("button"); if (b2 && b2.dataset.k) finish(b2.dataset.k === "1"); };
       };
       // 二次確認：檢舉後會馬上離開，而且之後再也配不到她，先問一次
