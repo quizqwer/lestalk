@@ -39,15 +39,15 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 5,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 6,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 3,          // 所有類別加起來
   BAN_RULES: { "詐騙、推銷、要錢": 1, "未成年": 1, "確認是男性": 1, "疑似男性": 2, "疑似男生或冒充身分": 2, "冒充身分（例如不是女生）": 2 },
   // 換人
   NEXT_LOCK_SEC: 20,       // 配對後幾秒內不能換人
   QUICK_SKIP_SEC: 60,      // 配對後幾秒內自己離開，算「快速跳過」；聊超過這麼久，連續次數就歸零
-  SKIP_WARN_AT: 2,         // 連續快速跳過第幾次先提醒
-  SKIP_COOL_AT: 3,         // 第幾次開始冷卻
+  SKIP_WARN_AT: 1,         // 連續快速跳過（換人或離開）第幾次先提醒
+  SKIP_COOL_AT: 2,         // 第幾次開始冷卻
   COOL_STEPS_MIN: [3, 10, 30], // 冷卻分鐘：第 1 次、第 2 次、之後每次都用最後一個
   NEW_ID_WAIT_SEC: 30,     // 新身分第一次配對前要等幾秒
   MATCH_PREFER_SEC: 20,    // 先找同年齡層、同區域幾秒，之後誰都可以
@@ -140,7 +140,7 @@ label.f{display:block;font-weight:700;font-size:14.5px;margin:14px 0 6px}
 select,input[type=text],textarea{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;background:var(--surface);font-size:16px}
 textarea{resize:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.ids-tip{margin:0 0 6px;font-size:13px;color:var(--soft)}.ids-h{font-size:13px;font-weight:700;color:var(--soft);margin:10px 0 6px}
+.ids-tip{margin:0 0 6px;font-size:13px;color:var(--soft)}.id-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.id-grid .chip span{display:block;text-align:center;padding:7px 4px;white-space:nowrap;font-size:clamp(12.5px,3.5vw,14px)}
 .sbtn.locked{opacity:.55}
 .chip{position:relative}.chip input{position:absolute;opacity:0}
 .chip span{display:inline-block;padding:7px 14px;border-radius:999px;background:var(--surface2);font-size:14px;font-weight:700;color:var(--soft)}
@@ -174,6 +174,7 @@ textarea{resize:none}
 @media (prefers-reduced-motion:reduce){.sky .moon,.sky .bob{animation:none}.sky .wave{animation-duration:6s}}
 #wait-s.quote{color:var(--accent);font-weight:600;font-size:15px;line-height:1.7}
 #wait-s{display:inline-block;transition:opacity .35s}
+.wait-new{margin:10px auto 0;padding:8px 14px;border-radius:12px;background:var(--pale);color:var(--accent);font-size:13.5px;font-weight:700;display:inline-block}html.dark .wait-new{background:#2c3b37;color:#a9d3c7}
 .wait-clock{margin:8px 0 0;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
 .cool-bar{height:8px;border-radius:99px;background:var(--line,#e6e1d8);overflow:hidden;margin:4px 0 16px}.cool-bar i{display:block;height:100%;background:var(--accent);transition:width 1s linear}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -338,6 +339,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
     </div>
     <p class="muted"><span id="wait-s" class="quote">請慢下來，保有一點耐心 🌙</span><span id="wait-q"></span></p>
     <p class="wait-clock" id="wait-clock">已經找了 0:00</p>
+    <p class="wait-new hide" id="wait-new"></p>
     <p class="muted hide" id="wait-long" style="margin-top:12px">現在大部分人都在聊天中，可能要等一下下 🙏<br>歡迎多多分享給朋友，人越多越快配到 💬</p>
     <button class="btn ghost" id="cancel" style="margin-top:14px">回上一步</button>
   </div>
@@ -391,10 +393,8 @@ html.modal-open,html.modal-open body{overflow:hidden}
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const ID_GROUPS = [
-  { t: "喜歡誰", ids: ["女同志","雙性戀","泛性戀","無性戀光譜","酷兒","還在探索"] },
-  { t: "", ids: ["不想標籤"] }
-];
+// 自我認同：3 × 3 排列（由常見到開放）
+const IDS = ["女同志","雙性戀","泛性戀","多性戀","無性戀光譜","無浪漫傾向","酷兒","還在探索","不想標籤"];
 
 const TYPES = ["T","P","H（不分）"];
 const AGES = ["18–20","21–24","25–29","30–34","35–39","40+"];
@@ -431,10 +431,8 @@ document.querySelectorAll(".theme-btn").forEach(b => b.addEventListener("click",
 }));
 applyTheme();
 
-$("p-ids").innerHTML = "<p class='ids-tip'>選幾個都可以，也可以都不選。</p>" + ID_GROUPS.map(g =>
-  (g.t ? "<div class='ids-h'>" + g.t + "</div>" : "<div class='ids-h' style='margin-top:4px'></div>") +
-  "<div class='chips'>" + g.ids.map(t => "<label class='chip'><input type='checkbox' value='" + t + "'><span>" + t + "</span></label>").join("") + "</div>" +
-  "").join("");
+$("p-ids").innerHTML = "<p class='ids-tip'>選幾個都可以，也可以都不選。</p><div class='chips id-grid'>" +
+  IDS.map(t => "<label class='chip'><input type='checkbox' value='" + t + "'><span>" + t + "</span></label>").join("") + "</div>";
 const checked = id => [...document.querySelectorAll("#" + id + " input:checked")].map(i => i.value);
 const show = id => { ["s-gate","s-profile","s-wait","s-banned","chat"].forEach(s => $(s).classList.toggle("hide", s !== id)); if (id === "s-banned" && uid) $("ban-code").textContent = uid; syncResumeBtn(); };
 // 首頁、小卡頁：剛剛的聊天室還在（沒有人按離開）時，顯示「回到剛剛的聊天」，萬一沒自動回去按一下就回得去
@@ -665,8 +663,20 @@ function askReload(){
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !roomId && !$("s-profile").classList.contains("hide")) checkVersion(); }); // 只在小卡頁檢查，不打斷聊天和等待
 const isPerm = e => /permission/i.test(String((e && (e.code || e.message)) || ""));
+function showNextWait(){
+  show("s-profile");
+  const left = () => Math.max(0, Math.ceil((store.get("les_nextok", 0) - Date.now()) / 1000));
+  sheet("<h2>等一下下就好 🌙</h2><p class='muted' style='margin:0 0 14px' id='nw-t'>剛剛離開得有點快，" + left() + " 秒後就能再配對</p><button class='btn ghost' data-x='1'>好</button>");
+  const tm = setInterval(() => {
+    const el = $("nw-t"); if (!el) return clearInterval(tm);
+    const n = left(); if (n > 0) { el.textContent = "剛剛離開得有點快，" + n + " 秒後就能再配對"; return; }
+    clearInterval(tm); closeSheet(); findMatch(); // 時間到自動開始配對
+  }, 1000);
+  $("sheet").onclick = e => { if (e.target.closest("button")) { clearInterval(tm); closeSheet(); } };
+}
 async function findMatch(){
   if (coolLeft()) return showCool();
+  if (store.get("les_nextok", 0) > Date.now()) return showNextWait();
   if (await checkVersion()) return;
   if (!db || !uid) return alertBox2("聊天室還在連線中", "等幾秒再按一次喔～如果一直進不去，請重新整理頁面試試看。");
   // 還沒連上：先顯示「正在連線」，最多等 20 秒（網路慢或 Safari 改用備用連線方式都需要時間）
@@ -695,13 +705,13 @@ async function findMatch(){
   if (!seen.includes(uid)) {
     $("wait-t").textContent = "第一次來，先陪妳等一下下";
     for (let s2 = window.LES.NEW_ID_WAIT_SEC; s2 > 0; s2--) {
-      if ($("s-wait").classList.contains("hide")) return; // 她按了取消
-      $("wait-q").textContent = "新朋友要先等 " + s2 + " 秒才會開始配對，趁現在看一下守則吧 🌱";
+      if ($("s-wait").classList.contains("hide")) { $("wait-new").classList.add("hide"); return; } // 她按了取消
+      $("wait-new").textContent = "🌱 新朋友要先等 " + s2 + " 秒才會開始配對"; $("wait-new").classList.remove("hide");
       await new Promise(r => setTimeout(r, 1000));
     }
-    if ($("s-wait").classList.contains("hide")) return;
+    if ($("s-wait").classList.contains("hide")) { $("wait-new").classList.add("hide"); return; }
     seen.push(uid); store.set("les_seen", seen.slice(-5));
-    $("wait-t").textContent = "正在幫妳找聊天對象"; $("wait-q").textContent = "";
+    $("wait-t").textContent = "正在幫妳找聊天對象"; $("wait-new").classList.add("hide");
   }
   offs.push(unwatchQueue); await watchQueue();
   // 小卡先放好（只有配到我的人讀得到），配對時雙方都讀得到彼此的小卡
@@ -1064,7 +1074,7 @@ function ended(reason, skipped){
 }
 function cleanup(){ offs.forEach(f => { try { f(); } catch(e){} }); offs = []; }
 // 規則：配對後很快就自己走（換人、離開）算「快速跳過」；對方先走、檢舉、封鎖都不算
-// 連續第 2 次提醒；第 3 次開始冷卻，3 → 10 → 之後每次 30 分鐘；跟任何人聊超過 1 分鐘就全部歸零（不會因為時間過去自動歸零）
+// 第 1 次提醒；第 2 次開始冷卻，3 → 10 → 之後每次 30 分鐘；跟任何人聊超過 1 分鐘就全部歸零（不會因為時間過去自動歸零）
 function resetSkips(){ if (store.get("les_streak", 0) || store.get("les_coollvl", 0)) { store.set("les_streak", 0); store.set("les_coollvl", 0); } }
 function countSkip(){
   const L = window.LES;
@@ -1073,7 +1083,7 @@ function countSkip(){
   if (n >= L.SKIP_COOL_AT) {
     const lvl = store.get("les_coollvl", 0), mins = L.COOL_STEPS_MIN[Math.min(lvl, L.COOL_STEPS_MIN.length - 1)];
     store.set("les_coollvl", lvl + 1); store.set("les_cool", Date.now() + mins * 60000); store.set("les_cooldur", mins * 60000);
-  } else if (n === L.SKIP_WARN_AT) setTimeout(() => alertBox2("妳最近換人換得有點快 🫣", "對方也是鼓起勇氣來聊天的，多聊一下下試試看？再一直很快換人的話，要先休息一段時間才能配對喔。"), 400);
+  } else if (n === L.SKIP_WARN_AT) setTimeout(() => alertBox2("剛剛有點快就離開了 🫣", "對方也是鼓起勇氣來聊天的，下一位多聊一下下試試看？下次再很快就換人或離開的話，要先休息 " + L.COOL_STEPS_MIN[0] + " 分鐘才能配對喔。"), 400);
 }
 function coolLeft(){ return Math.max(0, store.get("les_cool", 0) - Date.now()); }
 // 等配對時：計時器＋輪流換的小字，讓人一眼看出網站還在動
@@ -1099,7 +1109,12 @@ function showCool(){
   $("sheet").onclick = e => { if (e.target.closest("button")) { clearInterval(tm); closeSheet(); } };
 }
 async function leave(reason){
-  if (roomId && reason !== "檢舉" && reason !== "清除資料") countSkip();
+  if (roomId && reason !== "檢舉" && reason !== "清除資料") {
+    countSkip();
+    // 補漏洞：20 秒鎖定內按「離開」，要等滿 20 秒才能再配對（不然離開＋重新配對＝繞過換人鎖定）
+    const st = (store.get("les_room", null) || {}).start || 0;
+    if (nextLockLeft() > 0 && st) store.set("les_nextok", st + window.LES.NEXT_LOCK_SEC * 1000);
+  }
   if (roomId) logChat(reason || "按離開");
   const id = roomId; cleanup(); roomId = null; setPresence("b"); store.set("les_room", null); clearReply();
   if (id) {
