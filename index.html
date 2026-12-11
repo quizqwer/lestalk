@@ -39,10 +39,10 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 19,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 20,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
-  BAN_REPORTS: 3,          // 所有類別加起來
-  BAN_RULES: { "詐騙、推銷、要錢": 1, "未成年": 1, "確認是男性": 1, "疑似男性": 2, "疑似男生或冒充身分": 2, "冒充身分（例如不是女生）": 2 },
+  BAN_REPORTS: 3,          // 不同的人檢舉累積幾次停權（「其他」不算）
+  BAN_RULES: { "確認詐騙（要我匯款、投資、買點數）": 1, "確認未成年（對方說自己未滿 18）": 1, "確認是男性": 1, "疑似詐騙、推銷": 2, "疑似未成年": 2, "疑似男性": 2, "詐騙、推銷、要錢": 1, "未成年": 1 }, // 後兩個是舊類別
   // 換人
   NEXT_LOCK_SEC: 10,       // 配對後幾秒內不能換人
   QUICK_SKIP_SEC: 60,      // 配對後幾秒內自己換人或離開，算「快速離開」
@@ -278,7 +278,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
     <ol class="rules">
       <li>僅限滿 18 歲。這裡是給認同自己是女性、跨性別女性或非二元，而且喜歡女生的人。</li>
       <li>尊重彼此，不騷擾、不歧視、不傳色情，不以外表、聲音或性別認同質疑別人。</li>
-      <li>詐騙、未成年、確認是男性，一被檢舉就停權。</li>
+      <li>確認詐騙、確認未成年、確認是男性，一被檢舉就停權。</li>
     </ol>
     <p class="scam1">⚠️ 提到匯款、投資、點數的，幾乎都是詐騙。</p>
     <details class="more-rules"><summary>看完整守則</summary>
@@ -575,7 +575,8 @@ async function isBanned(){
   // 只講一個原因：先看嚴重類別（照 BAN_RULES 的順序），累積停權就講被檢舉最多次的那一個（「其他」改成講守則）
   const hit = Object.keys(rules).find(k => cnt[k] >= rules[k]);
   if (hit) { banWhy = "有人檢舉妳「" + hit + "」"; return true; }
-  if (s.numChildren() >= window.LES.BAN_REPORTS) {
+  const counted = Object.keys(cnt).filter(k => k !== "其他").reduce((n, k) => n + cnt[k], 0); // 「其他」（例如被換掉、不回話）不算進停權
+  if (counted >= window.LES.BAN_REPORTS) {
     const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).find(k => k !== "其他");
     banWhy = top ? "有人檢舉妳「" + top + "」" : "有人檢舉妳違反聊天守則"; return true;
   }
@@ -1276,8 +1277,8 @@ $("b-rematch").addEventListener("click", async () => { await leave(); findMatch(
 $("b-leave").addEventListener("click", () => confirmBox("確定要離開嗎？", "離開後這段對話會被刪除。", "離開", async () => { await leave(); show("s-profile"); }));
 $("b-report").addEventListener("click", () => {
   if (!peerUid) return;
-  sheet("<h2>檢舉 " + esc(callName(peer)) + "</h2><p class='muted' style='margin:0'>檢舉後會自動離開，妳們之後不會再配到彼此。嚴重違規（詐騙、未成年、確認是男性）一被檢舉就停權。</p>" +
-    ["詐騙、推銷、要錢","未成年","確認是男性","疑似男性","騷擾或色情","歧視或排擠（例如質疑性別認同）","其他"].map(t => "<button class='btn ghost' data-r='" + t + "'>" + t + "</button>").join("") +
+  sheet("<h2>檢舉 " + esc(callName(peer)) + "</h2><p class='muted' style='margin:0'>檢舉後會自動離開，妳們之後不會再配到彼此。嚴重違規（確認詐騙、確認未成年、確認是男性）一被檢舉就停權；被換掉、對方不回話不算違規。</p>" +
+    ["確認詐騙（要我匯款、投資、買點數）","疑似詐騙、推銷","確認未成年（對方說自己未滿 18）","疑似未成年","確認是男性","疑似男性","騷擾或色情","歧視或排擠（例如質疑性別認同）","其他"].map(t => "<button class='btn ghost' data-r='" + t + "'>" + t + "</button>").join("") +
     "<button class='btn' data-x='1' style='background:none;color:var(--soft)'>取消</button>");
   $("sheet").onclick = async e => {
     const b = e.target.closest("button"); if (!b) return;
@@ -1295,13 +1296,13 @@ $("b-report").addEventListener("click", () => {
         closeSheet(); await leave("檢舉"); sys("已經檢舉並離開，謝謝妳讓這裡更安全 🤍"); findMatch();
       };
       const askKeep = () => {
-      if (!["未成年","騷擾或色情","詐騙、推銷、要錢","確認是男性"].includes(reason)) return finish(false);
+      if (!["確認未成年（對方說自己未滿 18）","疑似未成年","騷擾或色情","確認詐騙（要我匯款、投資、買點數）","疑似詐騙、推銷","確認是男性"].includes(reason)) return finish(false);
       sheet("<h2>要附上對話當證據嗎？</h2><p class='muted' style='margin:0 0 14px'>會保存這段聊天最近 " + window.LES.EVIDENCE_MSGS + " 則訊息，保存 180 天，只有警察或司法機關出示正式公文時才會提供，其他使用者都看不到。不附上也一樣會檢舉。<br>遇到嚴重的事，也請自己截圖並報警（110、165、113）。</p><button class='btn' data-k='1'>附上證據並檢舉</button><button class='btn ghost' data-k='0'>只檢舉，不附上</button>");
       $("sheet").onclick = e2 => { const b2 = e2.target.closest("button"); if (b2 && b2.dataset.k) finish(b2.dataset.k === "1"); };
       };
       // 二次確認：檢舉後會馬上離開，而且之後再也配不到她，先問一次
       const male = reason === "確認是男性" || reason === "疑似男性", other = true; // 每一種檢舉都要寫發生了什麼事，避免亂檢舉
-      const EX = { "詐騙、推銷、要錢": "例如：一直叫我加 LINE 投資、要我買點數", "未成年": "例如：對方自己說今年國二、16 歲", "騷擾或色情": "例如：一直要我傳照片、講露骨的話", "歧視或排擠（例如質疑性別認同）": "例如：一直說我不是真的女生" };
+      const EX = { "確認詐騙（要我匯款、投資、買點數）": "例如：叫我匯款到某個帳戶、加 LINE 投資、買遊戲點數", "疑似詐騙、推銷": "例如：一直推銷東西、很快就要我加 LINE", "確認未成年（對方說自己未滿 18）": "例如：對方自己說今年國二、16 歲", "疑似未成年": "例如：說自己在上高中、講話像國中生", "其他": "例如：一直傳一樣的訊息洗版（被換掉、不回話不算違規喔）", "騷擾或色情": "例如：一直要我傳照片、講露骨的話", "歧視或排擠（例如質疑性別認同）": "例如：一直說我不是真的女生" };
       sheet("<h2>確定要檢舉 " + esc(callName(peer)) + " 嗎？</h2><p class='muted' style='margin:0 0 14px'>原因：" + esc(reason) + "<br>檢舉後會馬上離開這段聊天，<br>之後也不會再配到她。</p>" +
         (other ? "<label class='f' for='rep-d'>" + "請具體寫下發生了什麼事（必填）<br><small style='color:var(--soft);font-weight:400'>檢舉會影響對方能不能繼續使用，請認真填寫，這也是在保護妳自己的權益 🤍" + (male ? "<br>跨性別女性、非二元朋友不屬於這一類，請勿以外表或聲音判斷" : "") + "</small>" + "</label><textarea id='rep-d' rows='2' maxlength='60' placeholder='" + (male ? "例如：對方自己說是男生、說要找女朋友但自稱男性" : (EX[reason] || "例如：一直講讓人不舒服的話")) + "'></textarea><p id='rep-err' class='hide' style='color:#c0392b;font-size:13px;margin:4px 0 8px'>請具體寫下發生了什麼事（至少 5 個字），站長才知道怎麼處理</p>" : "") +
         "<button class='btn' data-c='1' style='background:var(--warn)'>確定檢舉</button><button class='btn ghost' data-c='0'>先不要，繼續聊</button>");
