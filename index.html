@@ -39,13 +39,15 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 11,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 12,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 3,          // 所有類別加起來
   BAN_RULES: { "詐騙、推銷、要錢": 1, "未成年": 1, "確認是男性": 1, "疑似男性": 2, "疑似男生或冒充身分": 2, "冒充身分（例如不是女生）": 2 },
   // 換人
   NEXT_LOCK_SEC: 20,       // 配對後幾秒內不能換人
-  QUICK_SKIP_SEC: 60,      // 配對後幾秒內自己離開，算「快速跳過」；聊超過這麼久，連續次數就歸零
+  QUICK_SKIP_SEC: 60,      // 配對後幾秒內自己離開，算「快速跳過」
+  GOOD_CHAT_SEC: 120,      // 隱形規則（畫面上不寫）：聊超過這麼久，而且雙方都講了 GOOD_CHAT_MSGS 則以上，快速跳過次數才歸零
+  GOOD_CHAT_MSGS: 3,       // 歸零條件：雙方「各自」至少傳幾則（抽題卡不算）
   SKIP_WARN_AT: 1,         // 連續快速跳過（換人或離開）第幾次先提醒
   SKIP_COOL_AT: 2,         // 第幾次開始冷卻
   COOL_STEPS_MIN: [3, 10, 30], // 冷卻分鐘：第 1 次、第 2 次、之後每次都用最後一個
@@ -874,7 +876,9 @@ $("text").addEventListener("touchend", e => {
 $("text").addEventListener("blur", () => { kbClosingUntil = Date.now() + 800; setTimeout(() => { if (!typingNow()) fitChat(); }, 0); });
 
 // ---------- 聊天統計（只記時間、則數、結束方式，不記內容） ----------
-let chatStart = 0, msgCount = 0, chatLogged = true, chatRoom = "";
+let chatStart = 0, msgCount = 0, chatLogged = true, chatRoom = "", myMsgs = 0, peerMsgs = 0;
+// 隱形規則：聊夠久、而且兩邊都有講話，才算「好好聊」（掛著不講話不算）
+const goodChat = () => Date.now() - chatStart >= window.LES.GOOD_CHAT_SEC * 1000 && myMsgs >= window.LES.GOOD_CHAT_MSGS && peerMsgs >= window.LES.GOOD_CHAT_MSGS;
 function logChat(reason){
   if (chatLogged || !chatRoom || !window.LES.FEEDBACK_URL) return; chatLogged = true;
   if (Date.now() - chatStart < 30000 && !msgCount) return; // 不到 30 秒、沒講話的不記（省試算表空間）
@@ -894,13 +898,13 @@ function nextLockLeft(){
   const st = (store.get("les_room", null) || {}).start || 0;
   return st ? Math.max(0, Math.ceil((window.LES.NEXT_LOCK_SEC * 1000 - (Date.now() - st)) / 1000)) : 0;
 }
-// 換人按鈕顯示倒數；聊超過「快速跳過」的時間，連續換人次數就歸零
+// 換人按鈕顯示倒數；好好聊（goodChat）之後，連續換人次數就歸零
 function startRoomTimers(){
   const tick = () => {
     if (!roomId) return;
     const left = nextLockLeft(); const b = $("b-next");
     b.textContent = left > 0 ? "換人（" + left + "）" : "換人"; b.classList.toggle("locked", left > 0);
-    if (Date.now() - chatStart >= window.LES.QUICK_SKIP_SEC * 1000) resetSkips();
+    if (goodChat()) resetSkips();
   };
   tick(); const t = setInterval(tick, 1000);
   offs.push(() => { clearInterval(t); $("b-next").classList.remove("locked"); });
@@ -911,7 +915,7 @@ function openRoom(id){
   const saved = store.get("les_room", null);
   store.set("les_room", { id, t: Date.now(), start: back && saved && saved.id === id ? saved.start : Date.now() });
   trapBack();
-  chatStart = back && saved && saved.start ? saved.start : Date.now(); msgCount = 0; chatLogged = false; chatRoom = id;
+  chatStart = back && saved && saved.start ? saved.start : Date.now(); msgCount = 0; myMsgs = 0; peerMsgs = 0; chatLogged = false; chatRoom = id;
   const room = db.ref("rooms/" + id);
   // 不再「一斷線就刪聊天室」：手機切 App、鎖螢幕、網路閃一下都會斷線，改成先標記「斷線」，24 小時內回來都能繼續聊（網頁重新載入也會自動回到這間）
   $("msgs").innerHTML = ""; show("chat"); contactTipShown = false; clearReply(); startRoomTimers();
@@ -939,7 +943,7 @@ function openRoom(id){
   };
   lastIncoming = ""; peerRead = ""; $("typing").innerHTML = "";
   lastMsgAt = Date.now();
-  const add = msgs.on("child_added", s => { const v = s.val(); if (v) { lastMsgAt = Date.now(); msgCount++; bubble(v, s.key); if ((v.ts || 0) > openedAt - 10000) safetyWarn(v); if (msgCount === 10 && !replyTipped && (v.ts || 0) > openedAt - 10000) { replyTipped = true; sys("💡 小提醒：點一下訊息，就可以回覆那一則"); } if (v.u !== uid) { lastIncoming = s.key; markRead(); if (!v.q && (v.ts || 0) > openedAt - 10000) hintFor(v.t || ""); } } });
+  const add = msgs.on("child_added", s => { const v = s.val(); if (v) { lastMsgAt = Date.now(); msgCount++; if (!v.q) { if (v.u === uid) myMsgs++; else peerMsgs++; } bubble(v, s.key); if ((v.ts || 0) > openedAt - 10000) safetyWarn(v); if (msgCount === 10 && !replyTipped && (v.ts || 0) > openedAt - 10000) { replyTipped = true; sys("💡 小提醒：點一下訊息，就可以回覆那一則"); } if (v.u !== uid) { lastIncoming = s.key; markRead(); if (!v.q && (v.ts || 0) > openedAt - 10000) hintFor(v.t || ""); } } });
   // 輸入中：對方在打字時顯示「正在輸入…」
   room.child("hb").set(TS).catch(() => {});
   const hbTimer = setInterval(() => { if (roomId === id) { room.child("hb").set(TS).catch(() => {}); const sv = store.get("les_room", null); if (sv && sv.id === id) store.set("les_room", { ...sv, t: Date.now() }); } }, 120000); // 每 2 分鐘報一次「還有人在」
@@ -1080,7 +1084,7 @@ function setTyping(on){
 function sys(t, warn, red, care){ const el = document.createElement("div"); el.className = "sys" + (warn ? " w" : "") + (red ? " red" : "") + (care ? " care" : ""); el.textContent = t; $("msgs").appendChild(el); $("msgs").scrollTop = $("msgs").scrollHeight; }
 function ended(reason, skipped){
   if (!roomId) return;
-  if (Date.now() - chatStart >= window.LES.QUICK_SKIP_SEC * 1000) resetSkips();
+  if (goodChat()) resetSkips();
   logChat(reason || "對方離開");
   cleanup(); roomId = null; setPresence("b"); store.set("les_room", null);
   $("typing").innerHTML = "";
@@ -1094,11 +1098,12 @@ function ended(reason, skipped){
 }
 function cleanup(){ offs.forEach(f => { try { f(); } catch(e){} }); offs = []; }
 // 規則：配對後很快就自己走（換人、離開）算「快速跳過」；對方先走、檢舉、封鎖都不算
-// 第 1 次提醒；第 2 次開始冷卻，3 → 10 → 之後每次 30 分鐘；跟任何人聊超過 1 分鐘就全部歸零（不會因為時間過去自動歸零）
+// 第 1 次提醒；第 2 次開始冷卻，3 → 10 → 之後每次 30 分鐘；好好聊一次（GOOD_CHAT_SEC 以上、雙方各 GOOD_CHAT_MSGS 則以上）才全部歸零；只待滿 1 分鐘不講話：不算跳過，但也不歸零
 function resetSkips(){ if (store.get("les_streak", 0) || store.get("les_coollvl", 0)) { store.set("les_streak", 0); store.set("les_coollvl", 0); } }
 function countSkip(){
   const L = window.LES;
-  if (Date.now() - chatStart >= L.QUICK_SKIP_SEC * 1000) return resetSkips();
+  if (goodChat()) return resetSkips();
+  if (Date.now() - chatStart >= L.QUICK_SKIP_SEC * 1000) return; // 待超過 1 分鐘才走：不算快速跳過，但也不歸零
   const n = store.get("les_streak", 0) + 1; store.set("les_streak", n);
   if (n >= L.SKIP_COOL_AT) {
     const lvl = store.get("les_coollvl", 0), mins = L.COOL_STEPS_MIN[Math.min(lvl, L.COOL_STEPS_MIN.length - 1)];
@@ -1123,7 +1128,7 @@ function showCool(){
   const txt = () => { const sec = Math.ceil(coolLeft() / 1000); return "還有 " + (sec >= 60 ? Math.floor(sec / 60) + " 分 " + String(sec % 60).padStart(2, "0") + " 秒" : sec + " 秒") + "就能繼續配對"; };
   const dur = store.get("les_cooldur", 60000) || 60000;
   const pct = () => Math.round(100 - coolLeft() / dur * 100) + "%";
-  sheet("<h2>先休息一下下 🌙</h2><p class='muted' style='margin:0 0 10px'>妳連續很快就換人或離開，所以要先休息一下。這不是當機，也不是被停權喔，時間到就能繼續配對。<br>為了保護大家的安全，這樣可以減少一直刷人、騷擾和詐騙 💛<br>之後只要跟任何一個人好好聊超過 1 分鐘，就會重新計算。</p>" +
+  sheet("<h2>先休息一下下 🌙</h2><p class='muted' style='margin:0 0 10px'>妳連續很快就換人或離開，所以要先休息一下。這不是當機，也不是被停權喔，時間到就能繼續配對。<br>為了保護大家的安全，這樣可以減少一直刷人、騷擾和詐騙 💛<br>好好聊天就會慢慢恢復正常喔。</p>" +
     "<div class='cool-bar'><i id='cool-bar' style='width:" + pct() + "'></i></div><p class='muted' id='cool-t' style='margin:0 0 14px;font-weight:700'>" + txt() + "</p><button class='btn' data-x='1'>好</button>");
   const tm = setInterval(() => { const el = $("cool-t"), bar = $("cool-bar"); if (bar) bar.style.width = pct(); if (!el || !coolLeft()) { clearInterval(tm); if (el) el.textContent = "可以繼續配對囉 💛"; if (bar) bar.style.width = "100%"; return; } el.textContent = txt(); }, 1000);
   $("sheet").onclick = e => { if (e.target.closest("button")) { clearInterval(tm); closeSheet(); } };
