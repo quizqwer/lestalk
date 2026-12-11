@@ -39,7 +39,7 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 12,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 13,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 3,          // 所有類別加起來
   BAN_RULES: { "詐騙、推銷、要錢": 1, "未成年": 1, "確認是男性": 1, "疑似男性": 2, "疑似男生或冒充身分": 2, "冒充身分（例如不是女生）": 2 },
@@ -356,9 +356,10 @@ html.modal-open,html.modal-open body{overflow:hidden}
 <main id="s-banned" class="wrap hide">
   <div class="card">
     <h2>暫時無法進入聊天室</h2>
-    <p style="margin:0">這個匿名代碼被太多人檢舉，已經不能再使用 LEStalk。如果妳覺得是誤會，可以按下面的「停權申訴」，站長看到會幫妳查。</p>
+    <p style="margin:0"><span id="ban-why">這個匿名代碼被檢舉了</span>，所以目前不能使用 LEStalk。如果妳覺得是誤會，可以按下面的「停權申訴」，站長看到會幫妳查。</p>
     <p class="muted" style="margin:12px 0 0;font-size:13px;word-break:break-all">妳的匿名代碼：<b id="ban-code">—</b></p>
     <button type="button" class="btn" id="b-appeal" style="margin-top:14px">停權申訴</button>
+    <p class="muted" style="margin:12px 0 0;font-size:13px">如果是誤會，停權解除後重新打開網頁就能直接使用，不用再做什麼喔 🤍</p>
   </div>
   <button type="button" class="fb-link" data-fb="1">回報給站長</button>
 </main>
@@ -439,7 +440,8 @@ applyTheme();
 $("p-ids").innerHTML = "<p class='ids-tip'>選幾個都可以，也可以都不選。</p><div class='chips id-grid'>" +
   IDS.map(t => "<label class='chip'><input type='checkbox' value='" + t + "'><span>" + t + "</span></label>").join("") + "</div>";
 const checked = id => [...document.querySelectorAll("#" + id + " input:checked")].map(i => i.value);
-const show = id => { ["s-gate","s-profile","s-wait","s-banned","chat"].forEach(s => $(s).classList.toggle("hide", s !== id)); if (id === "s-banned" && uid) $("ban-code").textContent = uid; syncResumeBtn(); };
+let banWhy = ""; // 停權原因（isBanned 會填）
+const show = id => { ["s-gate","s-profile","s-wait","s-banned","chat"].forEach(s => $(s).classList.toggle("hide", s !== id)); if (id === "s-banned") { if (uid) $("ban-code").textContent = uid; $("ban-why").textContent = banWhy || "這個匿名代碼被檢舉了"; } syncResumeBtn(); };
 // 首頁、小卡頁：剛剛的聊天室還在（沒有人按離開）時，顯示「回到剛剛的聊天」，萬一沒自動回去按一下就回得去
 function syncResumeBtn(){
   let sv = null; try { sv = JSON.parse(localStorage.getItem("les_room") || "null"); } catch(e) {}
@@ -549,8 +551,15 @@ async function isBanned(){
     cnt[k] = (cnt[k] || 0) + 1;
   });
   if (s.numChildren()) store.set("les_blocked", [...blocked]);
-  if (s.numChildren() >= window.LES.BAN_REPORTS) return true;
-  return Object.keys(cnt).some(k => rules[k] && cnt[k] >= rules[k]);
+  // 停權畫面告訴她原因（只講類別，不講是誰、幾個人）
+  // 只講一個原因：先看嚴重類別（照 BAN_RULES 的順序），累積停權就講被檢舉最多次的那一個（「其他」改成講守則）
+  const hit = Object.keys(rules).find(k => cnt[k] >= rules[k]);
+  if (hit) { banWhy = "有人檢舉妳「" + hit + "」"; return true; }
+  if (s.numChildren() >= window.LES.BAN_REPORTS) {
+    const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).find(k => k !== "其他");
+    banWhy = top ? "有人檢舉妳「" + top + "」" : "有人檢舉妳違反聊天守則"; return true;
+  }
+  return false;
 }
 
 // 小卡一邊填一邊存在這支手機（下次打開自動帶入，不會上傳）
@@ -1243,13 +1252,14 @@ $("b-report").addEventListener("click", () => {
       $("sheet").onclick = e2 => { const b2 = e2.target.closest("button"); if (b2 && b2.dataset.k) finish(b2.dataset.k === "1"); };
       };
       // 二次確認：檢舉後會馬上離開，而且之後再也配不到她，先問一次
-      const male = reason === "確認是男性" || reason === "疑似男性", other = reason === "其他" || male; // 男性相關也要寫理由，避免亂檢舉
+      const male = reason === "確認是男性" || reason === "疑似男性", other = true; // 每一種檢舉都要寫發生了什麼事，避免亂檢舉
+      const EX = { "詐騙、推銷、要錢": "例如：一直叫我加 LINE 投資、要我買點數", "未成年": "例如：對方自己說今年國二、16 歲", "騷擾或色情": "例如：一直要我傳照片、講露骨的話", "歧視或排擠（例如質疑性別認同）": "例如：一直說我不是真的女生" };
       sheet("<h2>確定要檢舉 " + esc(callName(peer)) + " 嗎？</h2><p class='muted' style='margin:0 0 14px'>原因：" + esc(reason) + "<br>檢舉後會馬上離開這段聊天，<br>之後也不會再配到她。</p>" +
-        (other ? "<label class='f' for='rep-d'>" + (male ? "請說明原因（必填）<br><small style='color:var(--soft);font-weight:400'>跨性別女性、非二元朋友不屬於這一類，請勿以外表或聲音判斷</small>" : "請簡單說明原因（必填）") + "</label><textarea id='rep-d' rows='2' maxlength='60' placeholder='" + (male ? "例如：對方自己說是男生、說要找女朋友但自稱男性" : "例如：一直講讓人不舒服的話") + "'></textarea><p id='rep-err' class='hide' style='color:#c0392b;font-size:13px;margin:4px 0 8px'>請寫一下原因，站長才知道發生什麼事</p>" : "") +
+        (other ? "<label class='f' for='rep-d'>" + "請具體寫下發生了什麼事（必填）<br><small style='color:var(--soft);font-weight:400'>檢舉會影響對方能不能繼續使用，請認真填寫，這也是在保護妳自己的權益 🤍" + (male ? "<br>跨性別女性、非二元朋友不屬於這一類，請勿以外表或聲音判斷" : "") + "</small>" + "</label><textarea id='rep-d' rows='2' maxlength='60' placeholder='" + (male ? "例如：對方自己說是男生、說要找女朋友但自稱男性" : (EX[reason] || "例如：一直講讓人不舒服的話")) + "'></textarea><p id='rep-err' class='hide' style='color:#c0392b;font-size:13px;margin:4px 0 8px'>請具體寫下發生了什麼事（至少 5 個字），站長才知道怎麼處理</p>" : "") +
         "<button class='btn' data-c='1' style='background:var(--warn)'>確定檢舉</button><button class='btn ghost' data-c='0'>先不要，繼續聊</button>");
       $("sheet").onclick = e3 => { const b3 = e3.target.closest("button"); if (!b3) return;
         if (b3.dataset.c !== "1") return closeSheet();
-        if (other) { detail = ($("rep-d").value || "").trim().slice(0, 60); if (detail.length < 2) { $("rep-err").classList.remove("hide"); $("rep-d").focus(); return; } }
+        if (other) { detail = ($("rep-d").value || "").trim().slice(0, 60); if (detail.length < 5) { $("rep-err").classList.remove("hide"); $("rep-d").focus(); return; } }
         askKeep(); };
     } else closeSheet();
   };
