@@ -39,7 +39,7 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 23,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 24,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 5,          // 被幾個不同的人檢舉就停權（所有類別合計；「其他」不算）
   // 換人
@@ -519,7 +519,7 @@ function initFirebase(){
   firebase.auth().onAuthStateChanged(async u => {
     if (!u) return;
     uid = u.uid;
-    db.ref(".info/connected").on("value", c => { if (c.val() === true) { connected = true; setPresence(presence, true); } else connected = false; }); // 斷線重連後重新算在線
+    db.ref(".info/connected").on("value", c => { if (c.val() === true) { BW["連線次數"] = (BW["連線次數"] || 0) + 1; connected = true; setPresence(presence, true); } else connected = false; }); // 斷線重連後重新算在線
     // 一般使用者不顯示人數，也不用下載在線名單（省流量）；連上就顯示「聊天室開放中」
     // 網址加 ?admin 才看得到人數：只算 2 分半內有回報心跳的人，沒清掉的舊紀錄不算
     const setPill = label => ["online1","online2","online3"].forEach(id => { $(id).innerHTML = "<i></i>" + label; if (IS_ADMIN) { $(id).style.fontSize = "11px"; $(id).style.padding = "3px 9px"; } });
@@ -573,7 +573,7 @@ window.addEventListener("popstate", () => {
 });
 window.addEventListener("beforeunload", e => { if (roomId) { e.preventDefault(); e.returnValue = ""; } });
 async function isBanned(){
-  const s = await db.ref("reports/" + uid).once("value");
+  const s = bw("檢舉紀錄", await db.ref("reports/" + uid).once("value"));
   const cnt = {};
   s.forEach(c => {
     blocked.add(c.key); // 互相封鎖：檢舉過我的人，我也不會再配到她
@@ -642,7 +642,7 @@ let qRef = null, qCb = null, qSnap = null;
 function watchQueue(){
   if (qCb) return Promise.resolve();
   qRef = db.ref("queue").orderByChild("ts").limitToFirst(20); // 省流量：只看排隊最前面 20 人
-  return new Promise(res => { qCb = qRef.on("value", s => { qSnap = s; res(); }, () => { qSnap = null; res(); }); setTimeout(res, 5000); });
+  return new Promise(res => { qCb = qRef.on("value", s => { bw("排隊名單", s); qSnap = s; res(); }, () => { qSnap = null; res(); }); setTimeout(res, 5000); });
 }
 function unwatchQueue(){ if (qCb) { try { qRef.off("value", qCb); } catch(e) {} } qCb = null; qSnap = null; }
 // 優先配對：年紀差 5 歲內（相鄰年齡層）、同一區；等超過 20 秒就放寬
@@ -655,7 +655,7 @@ function closeMatch(v){
   return true;
 }
 async function scanAndClaim(myTs){
-  const snap = qSnap || await db.ref("queue").orderByChild("ts").limitToFirst(20).once("value");
+  const snap = qSnap || bw("排隊名單", await db.ref("queue").orderByChild("ts").limitToFirst(20).once("value"));
   const list = []; snap.forEach(c => { list.push([c.key, c.val()]); });
   if (IS_ADMIN) $("wait-q").textContent = "（管理員：現在有 " + Math.max(list.length, 1) + " 人在等配對）";
   for (const [k, v] of list) {
@@ -674,7 +674,7 @@ async function scanAndClaim(myTs){
       continue;
     }
     // 隱私：小卡不放在大家都看得到的等待區，配對成功（搶到 claimedBy）的人才讀得到對方的小卡
-    let pk = null; try { pk = (await db.ref("qp/" + k).once("value")).val(); } catch(e) {}
+    let pk = null; try { pk = bw("排隊小卡", await db.ref("qp/" + k).once("value")).val(); } catch(e) {}
     db.ref("queue/" + k).remove();
     if (!pk || !pk.name || !pk.age) { // 讀不到小卡：不配空白卡，清掉這筆殘留的排隊紀錄，換下一位
       if (myTs) await db.ref("queue/" + uid + "/claimedBy").remove().catch(() => {});
@@ -768,7 +768,7 @@ async function findMatch(requeueing){
   catch(e) { if (isPerm(e)) { cleanup(); return askReload(); } throw e; }
   const myTs = (await q.child("ts").once("value")).val() || Date.now();
   const m = db.ref("match/" + uid);
-  const cb = m.on("value", s => { if (s.val()) { m.off("value", cb); m.remove(); qp.onDisconnect().cancel(); qp.remove().catch(() => {}); openRoom(s.val()); } });
+  const cb = m.on("value", s => { bw("配對通知", s); if (s.val()) { m.off("value", cb); m.remove(); qp.onDisconnect().cancel(); qp.remove().catch(() => {}); openRoom(s.val()); } });
   let busy = false;
   const timer = setInterval(async () => {
     if (busy || roomId || document.visibilityState === "hidden") return; busy = true;
@@ -778,7 +778,7 @@ async function findMatch(requeueing){
   // 防卡住：網路閃斷或切到別的 App 時，系統會自動刪掉等待區裡她的那一筆（onDisconnect），
   // 重新連上後畫面還在轉圈，但別人已經配不到她。發現自己不在等待區、5 秒內也沒配到人，就自動重新排隊
   let goneT = null;
-  const qcb = q.on("value", s => { clearTimeout(goneT); const v = s.val(); if (v && v.ts) return; goneT = setTimeout(requeueWait, 5000); });
+  const qcb = q.on("value", s => { bw("自己的排隊", s); clearTimeout(goneT); const v = s.val(); if (v && v.ts) return; goneT = setTimeout(requeueWait, 5000); });
   offs.push(() => q.off("value", qcb), () => clearTimeout(goneT));
 }
 let needRequeue = false;
@@ -941,6 +941,17 @@ function logChat(reason){
 }
 window.addEventListener("pagehide", () => { if (roomId) { if (nextLockLeft() > 0) logEvt("鎖定期間關網頁"); logChat("關閉網頁"); } });
 // 事件次數統計（只記事件名稱和時間，不記是誰、不記內容）
+// ---------- 流量統計：估算每個功能下載多少（只記總數，不記是誰、不記內容） ----------
+const BW = {};
+function bw(cat, s){ try { const v = s && typeof s.val === "function" ? s.val() : s; BW[cat] = (BW[cat] || 0) + JSON.stringify(v === undefined ? null : v).length + 60; } catch(e){} return s; }
+function bwFlush(){
+  if (!window.LES.FEEDBACK_URL || !Object.keys(BW).length) return;
+  const b = {}; Object.keys(BW).forEach(k => { b[k] = BW[k]; delete BW[k]; });
+  try { fetch(window.LES.FEEDBACK_URL, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ kind: "bw", b: b }) }).catch(() => {}); } catch(e){}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") bwFlush(); });
+window.addEventListener("pagehide", bwFlush);
+setInterval(bwFlush, 15 * 60000);
 function logEvt(ev){
   if (!window.LES.FEEDBACK_URL) return;
   try { fetch(window.LES.FEEDBACK_URL, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ kind: "evt", ev: ev }) }).catch(() => {}); } catch(e){}
@@ -981,7 +992,7 @@ function openRoom(id){
   room.child("members").once("value", async s => {
     const mem = s.val(); if (!mem) return ended();
     peerUid = Object.keys(mem).find(k => k !== uid);
-    let pf = null; try { pf = (await room.child("profiles/" + peerUid).once("value")).val(); } catch(e) {}
+    let pf = null; try { pf = bw("對方小卡", await room.child("profiles/" + peerUid).once("value")).val(); } catch(e) {}
     if (roomId !== id) return; // 讀的時候她已經離開這間了
     peer = pf || {};
     recent.push(peerUid); if (recent.length > 5) recent.shift();
@@ -1002,13 +1013,13 @@ function openRoom(id){
   };
   lastIncoming = ""; peerRead = ""; $("typing").innerHTML = "";
   lastMsgAt = Date.now();
-  const add = msgs.on("child_added", s => { const v = s.val(); if (v) { lastMsgAt = Date.now(); msgCount++; if (!v.q) { if (v.u === uid) myMsgs++; else peerMsgs++; } bubble(v, s.key); if ((v.ts || 0) > openedAt - 10000) safetyWarn(v); if (msgCount === 10 && !replyTipped && (v.ts || 0) > openedAt - 10000) { replyTipped = true; sys("💡 小提醒：點一下訊息，就可以回覆那一則"); } if (v.u !== uid) { lastIncoming = s.key; markRead(); if (!v.q && (v.ts || 0) > openedAt - 10000) hintFor(v.t || ""); } } });
+  const add = msgs.on("child_added", s => { bw("訊息", s); const v = s.val(); if (v) { lastMsgAt = Date.now(); msgCount++; if (!v.q) { if (v.u === uid) myMsgs++; else peerMsgs++; } bubble(v, s.key); if ((v.ts || 0) > openedAt - 10000) safetyWarn(v); if (msgCount === 10 && !replyTipped && (v.ts || 0) > openedAt - 10000) { replyTipped = true; sys("💡 小提醒：點一下訊息，就可以回覆那一則"); } if (v.u !== uid) { lastIncoming = s.key; markRead(); if (!v.q && (v.ts || 0) > openedAt - 10000) hintFor(v.t || ""); } } });
   // 輸入中：對方在打字時顯示「正在輸入…」
   room.child("hb").set(TS).catch(() => {});
   const hbTimer = setInterval(() => { if (roomId === id) { room.child("hb").set(TS).catch(() => {}); const sv = store.get("les_room", null); if (sv && sv.id === id) store.set("les_room", { ...sv, t: Date.now() }); } }, 120000); // 每 2 分鐘報一次「還有人在」
   offs.push(() => clearInterval(hbTimer));
   const myTyping = room.child("typing/" + uid); myTyping.onDisconnect().remove();
-  const typ = room.child("typing").on("value", s => {
+  const typ = room.child("typing").on("value", s => { bw("正在輸入", s);
     const t = s.val() || {}; const on = Object.keys(t).some(k => k !== uid && t[k]);
     $("typing").innerHTML = on ? esc(callName(peer)) + " 正在輸入<i></i><i></i><i></i>" : "";
   });
@@ -1039,7 +1050,7 @@ function openRoom(id){
     setTimeout(() => db.ref("rooms/" + id).remove().catch(() => {}), 1500);
     idleClosed(who);
   }
-  const st = room.child("state").on("value", s => {
+  const st = room.child("state").on("value", s => { bw("狀態", s);
     const all = s.val() || {}; const v = Object.keys(all).filter(k => k !== uid).map(k => all[k])[0];
     if (all[uid] === "idle") { cleanup(); roomId = null; setPresence("b"); store.set("les_room", null); return idleClosed("self"); }
     if (v === "idle") { cleanup(); roomId = null; setPresence("b"); store.set("les_room", null); return idleClosed("peer"); }
@@ -1057,7 +1068,7 @@ function openRoom(id){
   }, () => verifyThen(() => ended()));   // 讀不到：可能是對方離開刪掉了聊天室，也可能只是網路閃斷 → 先確認再結束
   offs.push(() => room.child("state").off("value", st), () => clearTimeout(awayTimer), () => clearTimeout(offTimer), () => myState.onDisconnect().cancel());
   // 已讀：對方看過哪一則
-  const rd = room.child("read").on("value", s => { const r = s.val() || {}; peerRead = Object.keys(r).filter(k => k !== uid).map(k => r[k])[0] || ""; updateSeen(); });
+  const rd = room.child("read").on("value", s => { bw("已讀", s); const r = s.val() || {}; peerRead = Object.keys(r).filter(k => k !== uid).map(k => r[k])[0] || ""; updateSeen(); });
   offs.push(() => room.child("typing").off("value", typ), () => room.child("read").off("value", rd), () => myTyping.onDisconnect().cancel());
   // 網路閃斷防誤判：先等一下、最多確認 3 次。聊天室其實還在 → 重新接回去；真的刪掉了 → 才結束
   let verifying = false;
@@ -1075,7 +1086,7 @@ function openRoom(id){
     verifying = false; if (roomId === id) fn();
   };
   const goneNow = () => { if (roomId !== id) return; if (awayFor() > IDLE_END) { cleanup(); roomId = null; setPresence("b"); store.set("les_room", null); idleClosed("self"); } else ended(); };
-  const gone = room.child("members").on("value", s => { if (!s.exists()) verifyThen(goneNow); }, () => verifyThen(goneNow));
+  const gone = room.child("members").on("value", s => { bw("成員", s); if (!s.exists()) verifyThen(goneNow); }, () => verifyThen(goneNow));
   offs.push(() => msgs.off("child_added", add), () => room.child("members").off("value", gone));
   setTimeout(fitChat, 50);
 }
