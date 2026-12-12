@@ -39,7 +39,7 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 20,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 21,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 3,          // 不同的人檢舉累積幾次停權（「其他」不算）
   BAN_RULES: { "確認詐騙（要我匯款、投資、買點數）": 1, "確認未成年（對方說自己未滿 18）": 1, "確認是男性": 1, "疑似詐騙、推銷": 2, "疑似未成年": 2, "疑似男性": 2, "詐騙、推銷、要錢": 1, "未成年": 1 }, // 後兩個是舊類別
@@ -69,7 +69,8 @@ window.LES = {
     { key: "meet", tone: "red", re: /見面|碰面|約出來|出來玩|約會|來我家|去妳家|去你家|面交/,
       lines: ["⚠️ 決定見面的話，請約在公開場所", "⚠️ 讓信任的朋友知道妳的行程", "⚠️ 聊得來再說，不要被催促"] }
   ],
-  APP_WORDS: /\bline\b|(?<![依信仰無耍])賴(?![床皮])|\big\b|instagram|哀居|threads|(?<![清酥香])脆(?![弱皮餅片口])|telegram|\btg\b|wechat|微信|discord|\bdc\b|tinder|探探|\bsoul\b|bumble|\bher\b|\bzoe\b|wonderland|柴犬交友|facebook|\bfb\b|messenger|whatsapp|kakao|小紅書|tiktok/i, // 提到通訊／交友軟體 → 3 則紅字警告
+  APP_WORDS: /\bline\b|賴|\big\b|instagram|哀居|threads|脆|telegram|\btg\b|wechat|微信|discord|\bdc\b|tinder|探探|\bsoul\b|bumble|\bher\b|\bzoe\b|wonderland|柴犬交友|facebook|\bfb\b|messenger|whatsapp|kakao|小紅書|tiktok/i, // 提到通訊／交友軟體 → 3 則紅字警告
+  APP_EXCLUDE: /依賴|信賴|仰賴|無賴|耍賴|賴床|賴皮|清脆|酥脆|香脆|脆弱|脆皮|脆餅|脆片|脆口/g, // 這些詞不算提到通訊軟體（先拿掉再判斷；不用新語法，舊 iPhone 也看得懂）
   MAX_LEN: 300,            // 一則訊息最多幾個字
   BLOCK_WORDS: ["約炮","炮友","一夜情","援交","性愛","裸照","做愛","約砲","砲友","喝茶","包養"], // 這些字不能送出
   SCAM_WORDS: /(line|賴|加我|加ig|ig[:：]|匯款|轉帳|帳戶|投資|借錢|點數|儲值|代購|兼職|博弈|虛擬幣|usdt|http|www\.|\.com|\.tw)/i, // 小卡（暱稱、自介）不能放這些
@@ -264,6 +265,15 @@ html.modal-open,html.modal-open body{overflow:hidden}
 <main id="s-gate" class="wrap">
   <div class="brand"><div class="logo"><svg class="logo-svg" viewBox="28 12 491 256" role="img" aria-label="LEStalk"><g fill="none" stroke-width="11.6"><path d="M48,128 A104,104 0 0 1 256,128" stroke="#e8504a"/><path d="M59,128 A93,93 0 0 1 245,128" stroke="#f39a3c"/><path d="M70,128 A82,82 0 0 1 234,128" stroke="#f4cf47"/><path d="M81,128 A71,71 0 0 1 223,128" stroke="#5bb36a"/><path d="M92,128 A60,60 0 0 1 212,128" stroke="#4a90d9"/><path d="M103,128 A49,49 0 0 1 201,128" stroke="#8a5cc7"/></g><path fill="#211f1c" d="M46.0 225.0H108.875V204.625H71.25V131.875H46.0Z M116.375 225.0H183.25V204.625H141.625V187.875H180.0V168.0H141.625V152.25H183.5V131.875H116.375Z M230.6875 226.125C254.25 226.125 268.4375 215.9375 268.4375 197.5C268.4375 183.375 259.875 173.375 239.3125 169.0L231.6875 167.375C222.875 165.5 219.1875 162.9375 219.1875 158.5C219.1875 154.375 222.625 151.375 230.4375 151.375C238.625 151.375 242.5 154.9375 242.9375 161.0H267.1875C267.0625 142.75 253.0 130.625 230.4375 130.625C208.3125 130.625 192.8125 142.5625 192.8125 160.25C192.8125 174.8125 202.875 183.0 219.3125 186.5L228.6875 188.5C239.0 190.6875 242.6875 193.3125 242.6875 197.5C242.6875 202.125 238.375 205.375 230.3125 205.375C220.5625 205.375 214.875 200.8125 214.4375 192.25H190.4375C190.5625 215.625 206.375 226.125 230.6875 226.125Z"/><path fill="#3c6e63" d="M317.3125 155.125H305.3125V138.5H280.1875V155.125H271.3125V173.375H280.1875V204.875C280.1875 218.8125 288.1875 226.0625 303.875 226.0625C308.375 226.0625 313.4375 225.625 319.1875 224.0625L316.1875 206.125C315.25 206.4375 311.5625 206.9375 310.0625 206.9375C306.75 206.9375 305.3125 205.5 305.3125 202.5625V173.375H317.3125Z M345.0625 226.125C354.125 226.125 360.9375 223.0 365.1875 215.125H365.6875V225.0H389.1875V177.125C389.1875 164.25 376.4375 154.25 356.5625 154.25C336.9375 154.25 326.25 163.8125 324.3125 175.5L346.9375 177.75C347.75 173.5 351.4375 171.5 356.1875 171.5C361.0 171.5 364.0625 173.5625 364.0625 177.125V177.375C364.0625 181.4375 359.625 182.6875 347.9375 183.5C333.5 184.5625 322.3125 190.4375 322.3125 205.75C322.3125 219.625 331.625 226.125 345.0625 226.125ZM353.1875 210.25C348.9375 210.25 345.9375 208.1875 345.9375 204.25C345.9375 200.6875 348.4375 197.9375 354.3125 197.0C358.25 196.375 361.625 195.5625 364.3125 194.5V200.25C364.3125 206.625 358.875 210.25 353.1875 210.25Z M425.0625 131.875H399.9375V225.0H425.0625Z M435.8125 225.0H460.9375V205.125L464.6875 200.375L478.9375 225.0H507.5625L483.1875 185.75L506.9375 155.125H478.6875L461.8125 178.625H460.9375V131.875H435.8125Z"/></svg></div><div class="tools"><button type="button" class="icon-btn theme-btn" aria-label="切換夜間模式">🌙</button><div class="online" id="online1"><i></i>連線中…</div></div></div>
   <div id="admin-stats" class="astats hide"></div>
+  <div class="inapp hide" id="connhint" role="alert">
+    <b>連不上嗎？</b>
+    <span>試試看：重新整理頁面、關掉無痕模式或廣告阻擋、換個網路（Wi-Fi／行動網路），或用 Safari、Chrome 打開。</span>
+    <span>如果妳人在中國大陸，網站可能無法使用。</span>
+  </div>
+  <script>
+  /* 卡在「連線中／連不上」超過 10 秒：跳出排除方法（舊語法寫的，就算主程式出錯也會出現） */
+  (function(){ var n = 0; var t = setInterval(function(){ n++; var p = document.getElementById("online1"), h = document.getElementById("connhint"); if (!p || !h) return; var stuck = /連線中|連不上/.test(p.textContent); if (n >= 5 && stuck) h.classList.remove("hide"); if (!stuck) { h.classList.add("hide"); if (n >= 5) clearInterval(t); } if (n > 60) clearInterval(t); }, 2000); })();
+  </script>
   <div class="inapp hide" id="inapp" role="alert">
     <b>⚠️ 請一定要用瀏覽器開啟</b>
     <span id="inapp-t">用 App 裡面直接打開的話，使用時可能會發生聊天室消失的情況。</span>
@@ -1214,7 +1224,7 @@ const CONTACT_RE = window.LES.CONTACT_LOCK_WORDS;
 // 網址一律不能傳（防詐騙）
 const URL_RE = window.LES.URL_WORDS;
 // 聊天室安全提醒：安全類別（設定區 SAFETY_RULES）＋通訊／交友軟體，連續跳 3 則
-const APP_RE = window.LES.APP_WORDS;
+const APP_RE = { test: t => window.LES.APP_WORDS.test(String(t || "").replace(window.LES.APP_EXCLUDE, "")) };
 const APP_LINES = ["⚠️ 注意詐騙！換到 LINE 或其他 App 之後，對方要妳做任何事都要特別小心","⚠️ 注意詐騙！切記切記切記：不要匯款、投資、借錢、買點數，也不要給驗證碼或帳號密碼","⚠️ 注意詐騙！覺得怪怪的就直接封鎖，不要不好意思"];
 const warnAt = {};
 function safetyWarn(v){
