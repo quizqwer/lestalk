@@ -39,7 +39,7 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 24,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 25,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 5,          // 被幾個不同的人檢舉就停權（所有類別合計；「其他」不算）
   // 換人
@@ -48,7 +48,8 @@ window.LES = {
   QUICK_SKIP_WAIT_SEC: 15, // 快速離開後，下一次配對前要等幾秒（固定，不會越等越久）
   EVIDENCE_MSGS: 50,       // 檢舉存證最多保存幾則訊息
   NEW_ID_WAIT_SEC: 30,     // 新身分第一次配對前要等幾秒
-  MATCH_PREFER_SEC: 20,    // 先找同年齡層、同區域幾秒，之後誰都可以
+  MATCH_PREFER_SEC: 20,
+  RECENT_SKIP_SEC: 60,     // 等配對的前幾秒先避開最近聊過的 10 個人（等太久才放行）    // 先找同年齡層、同區域幾秒，之後誰都可以
   CONTACT_LOCK_MIN: 5,     // 配對後幾分鐘內不能傳 LINE ID、電話、IG 帳號
   // 關鍵字
   URL_WORDS: /https?:\/\/|www\.|[a-z0-9-]+\.(?:com|net|org|tw|me|io|cc|xyz|ly|gl|link|top|shop|app|info|site|online|vip)\b|t\.me\//i, // 網址：一律不能傳
@@ -502,7 +503,7 @@ function goLive(){ wantOnline = true; idleOff = false; downSince = Date.now(); i
 let uid = null, me = null, want = null, roomId = null, peer = null, peerUid = null, offs = [];
 let lastIncoming = "", peerRead = "", typingTimer = null;
 const blocked = new Set(store.get("les_blocked", []));
-const recent = []; // 最近聊過的人，換人時先跳過
+const recent = store.get("les_recent", []); // 最近聊過的 10 個人（存在這支手機，重新整理也記得），配對時先跳過
 let waitStarted = 0;
 function initFirebase(){
   if (!window.FIREBASE_CONFIG.apiKey || !window.FIREBASE_CONFIG.databaseURL) {
@@ -567,7 +568,7 @@ function trapBack(){ if (!history.state || history.state.les !== "in") history.p
 window.addEventListener("popstate", () => {
   const vis = id => !$(id).classList.contains("hide");
   if (roomId) { history.pushState({ les: "in" }, ""); confirmBox("確定要離開嗎？", "離開後這段對話會被刪除。", "離開", async () => { await leave(); show("s-profile"); }); }
-  else if (vis("s-wait")) $("cancel").click();
+  else if (vis("s-wait")) { history.pushState({ les: "in" }, ""); confirmBox("要取消配對嗎？", "取消後會回到小卡頁，要再按一次開始配對。", "取消配對", () => { if (roomId || !vis("s-wait")) return; logEvt("回小卡頁：滑回去取消配對"); $("cancel").click(); }); }
   else if (vis("chat")) show("s-profile");
   else if (vis("s-profile")) show("s-gate");
 });
@@ -584,9 +585,9 @@ async function isBanned(){
   if (s.numChildren()) store.set("les_blocked", [...blocked]);
   // 停權畫面告訴她原因（只講類別，不講是誰、幾個人）
   // 只講一個原因：先看嚴重類別（照 BAN_RULES 的順序），累積停權就講被檢舉最多次的那一個（「其他」改成講守則）
-  const counted = Object.keys(cnt).filter(k => k !== "其他").reduce((n, k) => n + cnt[k], 0); // 「其他」（例如被換掉、不回話）不算進停權
+  const counted = Object.keys(cnt).filter(k => k !== "其他" && k !== "不想再遇到").reduce((n, k) => n + cnt[k], 0); // 「其他」（例如被換掉、不回話）不算進停權
   if (counted >= window.LES.BAN_REPORTS) {
-    const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).find(k => k !== "其他");
+    const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).find(k => k !== "其他" && k !== "不想再遇到");
     banWhy = top ? "有人檢舉妳「" + top + "」" : "有人檢舉妳違反聊天守則"; return true;
   }
   return false;
@@ -661,7 +662,7 @@ async function scanAndClaim(myTs){
   for (const [k, v] of list) {
     // 先避開最近聊過的人；等超過 15 秒都沒有別人，就允許配到最近聊過的人（總比一直轉圈好）
     // 舊版網頁（沒有版本號）的人先跳過：讀不到她的小卡，會變成空白卡
-    if (k === uid || !v || !v.ts || (v.v || 0) < QV || v.claimedBy || v.h || blocked.has(k) || (recent.includes(k) && Date.now() - waitStarted < 15000)) continue;
+    if (k === uid || !v || !v.ts || (v.v || 0) < QV || v.claimedBy || v.h || blocked.has(k) || (recent.includes(k) && Date.now() - waitStarted < window.LES.RECENT_SKIP_SEC * 1000)) continue;
     if (myTs && !(v.ts < myTs || (v.ts === myTs && k < uid))) continue;
     if (!closeMatch(v)) continue; // 先找同年齡、同區域；等超過 20 秒就誰都可以
     if (myTs) { // 先把自己鎖住，免得同一時間被別人配走
@@ -701,14 +702,14 @@ async function checkVersion(){
   return false;
 }
 function askReload(){
-  show("s-profile");
+  logEvt("回小卡頁：網頁更新"); show("s-profile");
   sheet("<h2>網頁已更新，請按重新整理 🔄</h2><p class='muted' style='margin:0 0 14px'>LEStalk 有新版本了，重新整理一下就能繼續配對。妳填的小卡會留著。</p><button class='btn' data-reload='1'>重新整理</button>");
   $("sheet").onclick = e => { if (e.target.closest("[data-reload]")) location.reload(); };
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !roomId && !$("s-profile").classList.contains("hide")) checkVersion(); }); // 只在小卡頁檢查，不打斷聊天和等待
 const isPerm = e => /permission/i.test(String((e && (e.code || e.message)) || ""));
 function showNextWait(){
-  show("s-profile");
+  logEvt("回小卡頁：離開太快要等"); show("s-profile");
   const left = () => Math.max(0, Math.ceil((store.get("les_nextok", 0) - Date.now()) / 1000));
   sheet("<h2>等一下下就好 🌙</h2><p class='muted' style='margin:0 0 6px' id='nw-t'>剛剛離開得有點快，" + left() + " 秒後就會自動幫妳配對</p><p class='muted' style='margin:0 0 14px;font-size:13px'>配對 1 分鐘內就換人或離開，下一次要等 " + window.LES.QUICK_SKIP_WAIT_SEC + " 秒。這樣可以減少一直刷人，讓每個人都有被好好認識的機會 💛</p><button class='btn ghost' data-x='1'>好</button>");
   const tm = setInterval(() => {
@@ -795,7 +796,7 @@ let waitDropped = false;
 function dropWait(){
   if (presence !== "w" || roomId) return;
   cleanup(); setPresence("b"); db.ref("queue/" + uid).remove().catch(() => {}); db.ref("qp/" + uid).remove().catch(() => {});
-  waitDropped = true; show("s-profile");
+  waitDropped = true; logEvt("回小卡頁：離開畫面太久"); show("s-profile");
   idleOff = true; db.ref("online/" + uid).remove().catch(() => {}).then(() => { if (idleOff) try { db.goOffline(); } catch(e) {} });
 }
 function askRestart(){
@@ -995,7 +996,7 @@ function openRoom(id){
     let pf = null; try { pf = bw("對方小卡", await room.child("profiles/" + peerUid).once("value")).val(); } catch(e) {}
     if (roomId !== id) return; // 讀的時候她已經離開這間了
     peer = pf || {};
-    recent.push(peerUid); if (recent.length > 5) recent.shift();
+    { const ri = recent.indexOf(peerUid); if (ri >= 0) recent.splice(ri, 1); recent.push(peerUid); if (recent.length > 10) recent.shift(); store.set("les_recent", recent); }
     $("peer-name").textContent = peer.name || LAZY;
     // 新的聊天室：清掉上一段留下的「已換人／已離開」（拿掉在線狀態後，這裡不會再被蓋掉）
     $("peer-status").className = "pstat"; $("peer-status").textContent = "";
@@ -1415,13 +1416,17 @@ if (window.LES.FEEDBACK_URL) {
 }
 $("b-more").addEventListener("click", () => {
   const dk = document.documentElement.classList.contains("dark");
-  sheet("<h2>更多</h2><button class='btn ghost' data-m='theme'>" + (dk ? "☀️ 切換成白天模式" : "🌙 切換成夜間模式") + "</button><button class='btn ghost' data-m='rules'>聊天守則</button><button class='btn ghost' data-m='clear'>清除我的資料</button>" + (window.LES.FEEDBACK_URL ? "<button class='btn ghost' data-m='fb'>回報給站長</button>" : "") + "<button class='btn' data-x='1' style='background:none;color:var(--soft)'>關閉</button>");
+  sheet("<h2>更多</h2>" + (roomId && peerUid ? "<button class='btn ghost' data-m='avoid'>🙈 不想再遇到她</button>" : "") + "<button class='btn ghost' data-m='theme'>" + (dk ? "☀️ 切換成白天模式" : "🌙 切換成夜間模式") + "</button><button class='btn ghost' data-m='clear'>清除我的資料</button>" + (window.LES.FEEDBACK_URL ? "<button class='btn ghost' data-m='fb'>回報給站長</button>" : "") + "<button class='btn' data-x='1' style='background:none;color:var(--soft)'>關閉</button>");
   $("sheet").onclick = e => {
     const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.m === "avoid") return confirmBox("不想再遇到她嗎？", "會離開這段聊天，之後妳們不會再配到彼此。", "不想再遇到", async () => {
+      const target = peerUid; blocked.add(target); store.set("les_blocked", [...blocked]);
+      try { await db.ref("reports/" + target + "/" + uid).set({ r: "不想再遇到", ts: TS }); } catch(err){}
+      await leave("不想再遇到"); findMatch();
+    });
     if (b.dataset.m === "fb") return openFeedback();
     if (b.dataset.m === "clear") return clearMyData();
     if (b.dataset.m === "theme") { document.querySelector(".theme-btn").click(); const d = document.documentElement.classList.contains("dark"); b.textContent = d ? "☀️ 切換成白天模式" : "🌙 切換成夜間模式"; return; }
-    if (b.dataset.m === "rules") return alertBox2("聊天守則", "滿 18 歲才能使用；尊重每個人，不騷擾、不歧視、不傳色情；聊得來再交換聯絡方式，不匯款、不點陌生連結；遇到不舒服的人直接按「檢舉」。");
     closeSheet();
   };
 });
