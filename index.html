@@ -39,7 +39,7 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 26,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 27,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 5,          // 被幾個不同的人檢舉就停權（所有類別合計；「其他」不算）
   // 換人
@@ -974,6 +974,17 @@ function logEvt(ev){
   if (!window.LES.FEEDBACK_URL) return;
   try { fetch(window.LES.FEEDBACK_URL, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ kind: "evt", ev: ev }) }).catch(() => {}); } catch(e){}
 }
+// 回訪統計：每支手機一天最多送一次（只記次數，不記是誰；日期存在手機裡，不用 Firebase）
+(function visitLog(){
+  const day = d => { const x = new Date(d); return x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(); };
+  const last = store.get("les_last", 0), today = day(Date.now());
+  if (last === today) return;
+  store.set("les_last", today);
+  if (!last) return logEvt("新訪客");
+  const ds = d => { const s = String(d); return new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)).getTime(); };
+  const gap = Math.round((ds(today) - ds(last)) / 864e5);
+  logEvt(gap <= 1 ? "回訪：隔天" : gap <= 7 ? "回訪：2到7天" : "回訪：超過7天");
+})();
 
 // ---------- 聊天 ----------
 function nextLockLeft(){
