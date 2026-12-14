@@ -39,7 +39,7 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 28,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 29,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 5,          // 被幾個不同的人檢舉就停權（所有類別合計；「其他」不算）
   // 換人
@@ -713,16 +713,23 @@ function askReload(){
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !roomId && !$("s-profile").classList.contains("hide")) checkVersion(); }); // 只在小卡頁檢查，不打斷聊天和等待
 const isPerm = e => /permission/i.test(String((e && (e.code || e.message)) || ""));
+// 1 分鐘內換人／離開後的等待：倒數只會有一個；按「好」只是關掉視窗，時間到還停在小卡頁就自動配對
+let nwTm = 0;
 function showNextWait(){
-  logEvt("回小卡頁：離開太快要等"); show("s-profile");
+  show("s-profile");
   const left = () => Math.max(0, Math.ceil((store.get("les_nextok", 0) - Date.now()) / 1000));
-  sheet("<h2>等一下下就好 🌙</h2><p class='muted' style='margin:0 0 6px' id='nw-t'>剛剛離開得有點快，" + left() + " 秒後就會自動幫妳配對</p><p class='muted' style='margin:0 0 14px;font-size:13px'>配對 1 分鐘內就換人或離開，下一次要等 " + window.LES.QUICK_SKIP_WAIT_SEC + " 秒。這樣可以減少一直刷人，讓每個人都有被好好認識的機會 💛</p><button class='btn ghost' data-x='1'>好</button>");
-  const tm = setInterval(() => {
-    const el = $("nw-t"); if (!el) return clearInterval(tm);
-    const n = left(); if (n > 0) { el.textContent = "剛剛離開得有點快，" + n + " 秒後就會自動幫妳配對"; return; }
-    clearInterval(tm); closeSheet(); findMatch(); // 時間到自動開始配對
+  const msg = n => "剛剛離開得有點快，" + n + " 秒後就會自動幫妳配對";
+  sheet("<h2>等一下下就好 🌙</h2><p class='muted' style='margin:0 0 6px' id='nw-t'>" + msg(left()) + "</p><p class='muted' style='margin:0 0 14px;font-size:13px'>配對 1 分鐘內就換人或離開，下一次要等 " + window.LES.QUICK_SKIP_WAIT_SEC + " 秒。這樣可以減少一直刷人，讓每個人都有被好好認識的機會 💛</p><button class='btn' data-x='1'>好</button><button class='btn ghost' id='nw-stop'>先不要配對</button>");
+  $("sheet").onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.id === "nw-stop") { clearInterval(nwTm); nwTm = 0; } closeSheet(); };
+  if (nwTm) return; // 已經在倒數：只再顯示一次視窗，不開第二個倒數、不重複記
+  logEvt("回小卡頁：離開太快要等");
+  nwTm = setInterval(() => {
+    const n = left(), el = $("nw-t"); if (el) el.textContent = msg(n);
+    if (n > 0) return;
+    clearInterval(nwTm); nwTm = 0;
+    if (el) closeSheet();
+    if (!$("s-profile").classList.contains("hide") && !roomId) findMatch(); // 時間到：還停在小卡頁才自動開始配對
   }, 1000);
-  $("sheet").onclick = e => { if (e.target.closest("button")) { clearInterval(tm); closeSheet(); } };
 }
 async function findMatch(requeueing){
   if (store.get("les_nextok", 0) > Date.now()) return showNextWait();
