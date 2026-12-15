@@ -39,7 +39,7 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 31,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 32,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 5,          // 被幾個不同的人檢舉就停權（所有類別合計；「其他」不算）
   // 換人
@@ -504,7 +504,7 @@ let db = null, TS = null;
 let wantOnline = false;
 function goLive(){ wantOnline = true; idleOff = false; downSince = Date.now(); if (!tabPaused) try { db.goOnline(); } catch(e) {} }
 let uid = null, me = null, want = null, roomId = null, peer = null, peerUid = null, offs = [];
-let lastIncoming = "", peerRead = "", typingTimer = null;
+let lastIncoming = "", peerRead = "", typingTimer = null, typingOn = false;
 const blocked = new Set(store.get("les_blocked", []));
 const recent = store.get("les_recent", []); // 最近聊過的 10 個人（存在這支手機，重新整理也記得），配對時先跳過
 let waitStarted = 0;
@@ -1051,6 +1051,10 @@ function openRoom(id){
     let pf = null; try { pf = bw("對方小卡", await room.child("profiles/" + peerUid).once("value")).val(); } catch(e) {}
     if (roomId !== id) return; // 讀的時候她已經離開這間了
     peer = pf || {};
+    // 「正在輸入…」只聽對方那一格，不聽自己的
+    const ptRef = room.child("typing/" + peerUid);
+    const tp = ptRef.on("value", t => { bw("正在輸入", t); $("typing").innerHTML = t.val() === true ? esc(callName(peer)) + " 正在輸入<i></i><i></i><i></i>" : ""; });
+    offs.push(() => ptRef.off("value", tp));
     { const ri = recent.indexOf(peerUid); if (ri >= 0) recent.splice(ri, 1); recent.push(peerUid); if (recent.length > 10) recent.shift(); store.set("les_recent", recent); }
     $("peer-name").textContent = peer.name || LAZY;
     // 新的聊天室：清掉上一段留下的「已換人／已離開」（拿掉在線狀態後，這裡不會再被蓋掉）
@@ -1069,11 +1073,13 @@ function openRoom(id){
   };
   lastIncoming = ""; peerRead = ""; $("typing").innerHTML = "";
   lastMsgAt = Date.now();
-  const add = msgs.on("child_added", s => { bw("訊息", s); const v = s.val(); if (v) { lastMsgAt = Date.now(); msgCount++; if (!v.q) { if (v.u === uid) myMsgs++; else peerMsgs++; } bubble(v, s.key); if ((v.ts || 0) > openedAt - 10000) safetyWarn(v); if (msgCount === 10 && !replyTipped && (v.ts || 0) > openedAt - 10000) { replyTipped = true; sys("💡 小提醒：點一下訊息，就可以回覆那一則"); } if (v.u !== uid) { lastIncoming = s.key; markRead(); if (!v.q && (v.ts || 0) > openedAt - 10000) hintFor(v.t || ""); } } });
+  const add = msgs.on("child_added", s => { bw("訊息", s); const v = s.val(); if (v) { lastMsgAt = Date.now(); msgCount++; if (!v.q) { if (v.u === uid) myMsgs++; else peerMsgs++; } bubble(v, s.key); if ((v.ts || 0) > openedAt - 10000) safetyWarn(v); if (msgCount === 10 && !replyTipped && (v.ts || 0) > openedAt - 10000) { replyTipped = true; sys("💡 小提醒：點一下訊息，就可以回覆那一則"); } if (v.u !== uid) { lastIncoming = s.key; if (!v.q && (v.ts || 0) > openedAt - 10000) hintFor(v.t || ""); } } });
   room.child("hb").set(TS).catch(() => {});
   const hbTimer = setInterval(() => { if (roomId === id) { room.child("hb").set(TS).catch(() => {}); const sv = store.get("les_room", null); if (sv && sv.id === id) store.set("les_room", { ...sv, t: Date.now() }); } }, 120000); // 每 2 分鐘報一次「還有人在」
   offs.push(() => clearInterval(hbTimer));
-  // 「正在輸入…」已拿掉（省流量：原本占下載量約 3 成）
+  // 「正在輸入…」輕量版：只在開始打字／停下來各送一次（不是每打一個字就送），斷線時自動清掉
+  const myTyping = room.child("typing/" + uid); myTyping.onDisconnect().remove();
+  offs.push(() => { clearTimeout(typingTimer); if (typingOn) { typingOn = false; myTyping.remove().catch(() => {}); } myTyping.onDisconnect().cancel(); $("typing").innerHTML = ""; });
   // 對方狀態：在聊天室／切到別的 App／離開
   const myState = room.child("state/" + uid); myState.onDisconnect().set("off"); myState.set(document.visibilityState === "visible" ? "here" : "away");
   // 重新連上網路時，告訴對方「我回來了」
@@ -1118,9 +1124,7 @@ function openRoom(id){
     } else if (v === "left" || peerSeen) { ended(); }
   }, () => verifyThen(() => ended()));   // 讀不到：可能是對方離開刪掉了聊天室，也可能只是網路閃斷 → 先確認再結束
   offs.push(() => room.child("state").off("value", st), () => clearTimeout(awayTimer), () => clearTimeout(offTimer), () => myState.onDisconnect().cancel());
-  // 已讀：對方看過哪一則
-  const rd = room.child("read").on("value", s => { bwDelta("已讀", s); const r = s.val() || {}; peerRead = Object.keys(r).filter(k => k !== uid).map(k => r[k])[0] || ""; updateSeen(); });
-  offs.push(() => room.child("read").off("value", rd));
+  // 「已讀」已拿掉（省流量：原本占下載量約 2 成）
   // 網路閃斷防誤判：先等一下、最多確認 3 次。聊天室其實還在 → 重新接回去；真的刪掉了 → 才結束
   let verifying = false;
   const verifyThen = async fn => {
@@ -1194,22 +1198,25 @@ function bubble(v, key){
   }
   $("msgs").scrollTop = $("msgs").scrollHeight;
 }
-// 我最後一則訊息下面顯示「已送出」或「已讀」
+// 我最後一則訊息下面顯示「已送出」（已讀已拿掉，這個只在自己手機上畫，不花流量）
 function updateSeen(){
   document.querySelectorAll("#msgs .seen").forEach(e => e.remove());
   const mine = [...document.querySelectorAll("#msgs .m.me")]; const last = mine[mine.length - 1];
   if (!last || !roomId) return;
   const tag = document.createElement("div"); tag.className = "seen";
-  tag.textContent = peerRead && peerRead >= last.dataset.k ? "已讀" : "已送出";
+  tag.textContent = "已送出";
   last.after(tag);
 }
-// 畫面在前景、有新訊息時，告訴對方「已讀」
-function markRead(){
-  if (!roomId || !lastIncoming || document.visibilityState !== "visible") return;
-  db.ref("rooms/" + roomId + "/read/" + uid).set(lastIncoming).catch(() => {});
+// 「正在輸入…」：狀態有變才送（開始打字送 true、停下來刪掉），切到背景就不送
+function setTyping(on){
+  if (!roomId || !db || !uid || on === typingOn) return;
+  if (on && document.visibilityState !== "visible") return;
+  typingOn = on;
+  const ref = db.ref("rooms/" + roomId + "/typing/" + uid);
+  (on ? ref.set(true) : ref.remove()).catch(() => {});
 }
 document.addEventListener("visibilitychange", () => {
-  markRead();
+  if (document.visibilityState !== "visible") { clearTimeout(typingTimer); setTyping(false); }
   if (roomId) db.ref("rooms/" + roomId + "/state/" + uid).set(document.visibilityState === "visible" ? "here" : "away").catch(() => {});
 });
 function sys(t, warn, red, care){ const el = document.createElement("div"); el.className = "sys" + (warn ? " w" : "") + (red ? " red" : "") + (care ? " care" : ""); el.textContent = t; $("msgs").appendChild(el); $("msgs").scrollTop = $("msgs").scrollHeight; }
@@ -1319,6 +1326,7 @@ $("composer").addEventListener("submit", e => {
   const msg = { u: uid, t: t.slice(0, window.LES.MAX_LEN), ts: TS };
   if (replyTo) msg.re = replyTo;
   db.ref("rooms/" + roomId + "/messages").push(msg); clearReply();
+  clearTimeout(typingTimer); setTyping(false);
   $("text").value = ""; $("text").style.height = "";
 });
 // 按送出時鍵盤不要收起來（iPhone 點到輸入框以外會自動收鍵盤）：攔下按鈕的觸控，自己送出，再把游標放回輸入框
@@ -1333,6 +1341,10 @@ $("msgs").addEventListener("click", () => { if (document.activeElement === $("te
 $("text").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); $("composer").requestSubmit(); } });
 $("text").addEventListener("input", e => {
   e.target.style.height = "auto"; e.target.style.height = Math.min(120, e.target.scrollHeight) + "px";
+  if (!roomId) return;
+  clearTimeout(typingTimer);
+  if (!e.target.value.trim()) return setTyping(false);
+  setTyping(true); typingTimer = setTimeout(() => setTyping(false), 4000); // 停 4 秒就算停下來
 });
 // 換人前先確認一次（對方已經離開、按鈕變成「找下一位」時就直接找）
 $("b-next").addEventListener("click", () => {
