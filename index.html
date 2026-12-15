@@ -39,7 +39,7 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 30,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 31,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 5,          // 被幾個不同的人檢舉就停權（所有類別合計；「其他」不算）
   // 換人
@@ -569,6 +569,7 @@ let resuming = false;
 // ---------- 防止不小心滑掉：往回滑只會回上一步；聊天中會先問要不要離開 ----------
 function trapBack(){ if (!history.state || history.state.les !== "in") history.pushState({ les: "in" }, ""); }
 window.addEventListener("popstate", () => {
+  if (!roomId && !store.get("les_room", null)) clearChatMark(); // 瀏覽紀錄裡還帶著已結束聊天的記號：清掉
   const vis = id => !$(id).classList.contains("hide");
   if (roomId) { history.pushState({ les: "in" }, ""); confirmBox("確定要離開嗎？", "離開後這段對話會被刪除。", "離開", async () => { await leave(); show("s-profile"); }); }
   else if (vis("s-wait")) { history.pushState({ les: "in" }, ""); confirmBox("要取消配對嗎？", "取消後會回到小卡頁，要再按一次開始配對。", "取消配對", () => { if (roomId || !vis("s-wait")) return; logEvt("回小卡頁：滑回去取消配對"); $("cancel").click(); }); }
@@ -721,6 +722,14 @@ function peakTip(){
   sheet("<h2>🌙 現在人比較少</h2><p class='muted' style='margin:0 0 14px'>晚上 9～12 點最多人，那時候來比較容易配到喔</p><button class='btn' data-x='1'>繼續等</button><button class='btn ghost' id='pk-later'>晚點再來</button>");
   $("sheet").onclick = e => { const b = e.target.closest("button"); if (!b) return; closeSheet(); if (b.id === "pk-later" && !roomId && !$("s-wait").classList.contains("hide")) $("cancel").click(); };
 }
+// 等超過 3 分鐘：記一筆主要原因，用來找出半夜一直配不到的問題（每次排隊只記一次，只記次數）
+async function longWaitLog(){
+  if (roomId || $("s-wait").classList.contains("hide") || window._lwShown === waitStarted) return;
+  window._lwShown = waitStarted;
+  const list = []; try { bw("排隊名單", await qQuery(0).once("value")).forEach(c => { if (c.key !== uid) list.push([c.key, c.val() || {}]); }); } catch(e) { return; }
+  const all = f => list.length > 0 && list.every(f);
+  logEvt(!list.length ? "久等：排隊只有我" : all(([k, v]) => v.h) ? "久等：其他人都在背景" : all(([k]) => recent.includes(k) || blocked.has(k)) ? "久等：都剛聊過或封鎖過" : all(([k, v]) => v.claimedBy) ? "久等：都在配對中" : "久等：其他原因");
+}
 // 1 分鐘內換人／離開後的等待：倒數只會有一個；按「好」只是關掉視窗，時間到還停在小卡頁就自動配對
 let nwTm = 0;
 function showNextWait(){
@@ -798,7 +807,8 @@ async function findMatch(requeueing){
     if (busy || roomId || document.visibilityState === "hidden") return; busy = true;
     try { await scanAndClaim(myTs); } catch(e){} busy = false;
   }, 4000);
-  offs.push(() => m.off("value", cb), () => clearInterval(timer), () => clearTimeout(window._lt));
+  clearTimeout(window._lw); window._lw = setTimeout(longWaitLog, Math.max(1000, 180000 - (Date.now() - waitStarted)));
+  offs.push(() => m.off("value", cb), () => clearInterval(timer), () => clearTimeout(window._lt), () => clearTimeout(window._lw));
   // 防卡住：網路閃斷或切到別的 App 時，系統會自動刪掉等待區裡她的那一筆（onDisconnect），
   // 重新連上後畫面還在轉圈，但別人已經配不到她。發現自己不在等待區、5 秒內也沒配到人，就自動重新排隊
   let goneT = null;
@@ -1304,7 +1314,7 @@ $("composer").addEventListener("submit", e => {
   const st0 = (store.get("les_room", null) || {}).start || 0;
   if (URL_RE.test(t)) { logEvt("擋下網址"); return sys("為了防詐騙，聊天室不能傳網址 🙏\n想交換聯絡方式，聊熟一點再直接打帳號名稱就好。", true); }
   const lockMin = window.LES.CONTACT_LOCK_MIN;
-  if (Date.now() - st0 < lockMin * 60000 && (CONTACT_RE.test(t) || CONTACT_RE.test(normTel(t)))) { logEvt("擋下聯絡方式"); return sys("配對 " + lockMin + " 分鐘後才能傳 LINE、電話、IG 帳號，先多聊聊吧 🙂", true); }
+  if (Date.now() - st0 < lockMin * 60000 && (CONTACT_RE.test(t) || CONTACT_RE.test(normTel(t)) || /\d{7,}/.test(normTel(t)))) { logEvt("擋下聯絡方式"); return sys("配對 " + lockMin + " 分鐘後才能傳 LINE、電話、IG 帳號，先多聊聊吧 🙂", true); }
   lastSend = Date.now();
   const msg = { u: uid, t: t.slice(0, window.LES.MAX_LEN), ts: TS };
   if (replyTo) msg.re = replyTo;
@@ -1320,7 +1330,7 @@ $("send").addEventListener("touchend", e => {
 });
 // 點訊息區才收鍵盤
 $("msgs").addEventListener("click", () => { if (document.activeElement === $("text")) $("text").blur(); });
-$("text").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("composer").requestSubmit(); } });
+$("text").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); $("composer").requestSubmit(); } });
 $("text").addEventListener("input", e => {
   e.target.style.height = "auto"; e.target.style.height = Math.min(120, e.target.scrollHeight) + "px";
 });
