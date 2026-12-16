@@ -39,7 +39,7 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 33,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 34,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 5,          // 被幾個不同的人檢舉就停權（所有類別合計；「其他」不算）
   // 換人
@@ -273,7 +273,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
   <div class="inapp hide" id="connhint" role="alert">
     <b>連不上嗎？</b>
     <span>試試看：重新整理頁面、關掉無痕模式或廣告阻擋、換個網路（Wi-Fi／行動網路），或用 Safari、Chrome 打開。</span>
-    <span>如果妳人在中國大陸，網站可能無法使用。</span>
+    <span>部分地區（例如中國）可能連不上，可以換個網路再試試。</span>
   </div>
   <script>
   /* 卡在「連線中／連不上」超過 10 秒：跳出排除方法（舊語法寫的，就算主程式出錯也會出現） */
@@ -338,6 +338,8 @@ html.modal-open,html.modal-open body{overflow:hidden}
     <select id="p-age"><option value="">請選擇</option><option>18–20</option><option>21–24</option><option>25–29</option><option>30–34</option><option>35–39</option><option>40–44</option><option>45–49</option><option>50–54</option><option>55–59</option><option>60+</option></select>
     <label class="f" for="p-region">地區</label>
     <select id="p-region"><option value="">請選擇</option><option>北部</option><option>中部</option><option>南部</option><option>東部</option><option>離島</option><option>海外</option></select>
+    <label class="f" for="p-goal">想聊什麼（選填）</label>
+    <select id="p-goal"><option value="">不選</option><option>打發時間</option><option>交朋友</option><option>想談戀愛</option><option>都可以</option></select>
     <div class="f" style="font-weight:700;font-size:14.5px;margin:14px 0 6px">自我認同（可複選）</div>
     <div id="p-ids"></div>
     <label class="check small hide" id="ids-ok-wrap"><input type="checkbox" id="ids-ok"> <span>我同意把自我認同顯示給配對對象，聊天結束即刪除，可隨時取消（<a href="privacy.html" target="_blank">隱私權政策</a>）。</span></label>
@@ -494,7 +496,7 @@ document.addEventListener("click", async e => {
 // 帶回上次填的小卡（只存在這支手機）
 const saved = store.get("les_profile", null);
 if (saved) {
-  $("p-name").value = saved.p.name || ""; $("p-age").value = saved.p.age || ""; $("p-region").value = saved.p.region || ""; $("p-intro").value = saved.p.intro || "";
+  $("p-name").value = saved.p.name || ""; $("p-age").value = saved.p.age || ""; $("p-region").value = saved.p.region || ""; $("p-goal").value = saved.p.goal || ""; $("p-intro").value = saved.p.intro || "";
   document.querySelectorAll("#p-ids input").forEach(i => { i.checked = (saved.p.ids || []).map(t => t === "不想說" ? "不想標籤" : t).includes(i.value); });
 }
 
@@ -601,7 +603,7 @@ async function isBanned(){
 $("s-profile").addEventListener("input", saveDraft); $("s-profile").addEventListener("change", saveDraft);
 function saveDraft(){
   store.set("les_profile", {
-    p: { name: $("p-name").value.trim(), age: $("p-age").value, region: $("p-region").value, ids: checked("p-ids"), intro: $("p-intro").value.trim() },
+    p: { name: $("p-name").value.trim(), age: $("p-age").value, region: $("p-region").value, goal: $("p-goal").value, ids: checked("p-ids"), intro: $("p-intro").value.trim() },
     w: {}
   });
 }
@@ -622,7 +624,7 @@ syncGo(); window.addEventListener("load", syncGo); window.addEventListener("page
 $("go1").addEventListener("click", () => { history.pushState({ les: "p" }, ""); show("s-profile"); });
 $("p-back").addEventListener("click", () => { if (history.state && history.state.les === "p") history.back(); else show("s-gate"); });
 $("go2").addEventListener("click", () => {
-  const p = { name: $("p-name").value.trim(), age: $("p-age").value, region: $("p-region").value, ids: shownIds(), intro: $("p-intro").value.trim() };
+  const p = { name: $("p-name").value.trim(), age: $("p-age").value, region: $("p-region").value, goal: $("p-goal").value, ids: shownIds(), intro: $("p-intro").value.trim() };
   const allIds = checked("p-ids");
   if (hit(MALE_CARD_RE, p.name + " " + (p.intro || ""))) return alertBox2("這裡是女生的聊天室 🙏", "暱稱或自介裡有「男生、帥哥、哥哥」這類字，請改一下再開始配對。");
   if (!p.name) { $("p-name").focus(); return alertBox2("請取一個暱稱", "隨便一個小名就好，讓對方知道怎麼叫妳 😊"); }
@@ -1071,7 +1073,7 @@ function openRoom(id){
     $("peer-name").textContent = peer.name || LAZY;
     // 新的聊天室：清掉上一段留下的「已換人／已離開」（拿掉在線狀態後，這裡不會再被蓋掉）
     $("peer-status").className = "pstat"; $("peer-status").textContent = "";
-    $("peer-tags").innerHTML = [peer.age, peer.region].filter(Boolean).map(t => "<span class='tag'>" + esc(t) + "</span>").join("") + (peer.ids || []).map(t => "<span class='tag id'>" + esc(t) + "</span>").join("");
+    $("peer-tags").innerHTML = [peer.age, peer.region, ["打發時間","交朋友","想談戀愛","都可以"].includes(peer.goal) ? "💬 " + peer.goal : ""].filter(Boolean).map(t => "<span class='tag'>" + esc(t) + "</span>").join("") + (peer.ids || []).map(t => "<span class='tag id'>" + esc(t) + "</span>").join("");
     $("peer-intro").textContent = peer.intro || "";
     if (back) { sys("已經回到剛剛的聊天室 👋"); return; }
     sys("配對成功，跟 " + callName(peer) + " 打聲招呼吧 👋");
