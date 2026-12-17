@@ -39,7 +39,7 @@ window.FIREBASE_CONFIG = {
 };
 window.LES = {
   FEEDBACK_URL: "https://script.google.com/macros/s/AKfycbyqg19mH6beRx5wkgTrOeKKwYgZWNcJCVUgWcE0a7nzM3SYqPqKvxzFDE235WLEJiB4/exec",        // 回報問題：Apps Script /exec 網址（只存試算表，不寄信）；空白＝不顯示回報按鈕
-  APP_VER: 34,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
+  APP_VER: 35,              // 網頁版本：跟 version.json 的 v 一樣；改版時兩個一起加 1，舊網頁就會跳「網頁已更新」
   // 停權：被幾個不同的人檢舉就不能再進來
   BAN_REPORTS: 5,          // 被幾個不同的人檢舉就停權（所有類別合計；「其他」不算）
   // 換人
@@ -238,6 +238,7 @@ textarea{resize:none}
 .endbar{display:flex;align-items:center;gap:12px;padding:12px 14px;background:#fbefe9;border-top:1px solid #efcdbf}
 .endbar div{flex:1}.endbar b{display:block;color:var(--warn);font-size:15.5px}.endbar span{font-size:12.5px;color:var(--soft)}
 .endbar .btn{width:auto;min-height:46px;padding:0 22px;font-size:15.5px;flex:none;margin:0}
+.endbar .linkbtn{display:block;background:none;border:0;padding:6px 0 0;font-size:12.5px;color:var(--soft);text-decoration:underline;cursor:pointer}
 .fb-link{display:block;margin:22px auto 0;font-size:12px;color:var(--soft);opacity:.7;text-decoration:underline;background:none;padding:4px}
 .sbtn.more{padding:7px 10px;letter-spacing:1px}
 .gate h1{margin:4px 0 6px}
@@ -419,7 +420,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
   <div class="msgs" id="msgs" aria-live="polite"></div>
   <div class="typing" id="typing" aria-live="polite"></div>
   <div class="endbar hide" id="endbar" role="status">
-    <div><b id="end-title">對方已離開</b><span>這段對話已經刪除</span></div>
+    <div><b id="end-title">對方已離開</b><span>這段對話已經刪除</span><button type="button" class="linkbtn hide" id="b-avoid-end">🙈 不想再遇到她</button></div>
     <button type="button" class="btn" id="b-rematch">重新配對</button>
   </div>
   <div id="replybar" class="hide"><span id="replytxt"></span><button type="button" id="replyx" aria-label="取消回覆">✕</button></div>
@@ -1057,7 +1058,7 @@ function openRoom(id){
   if (!back && INAPP) { logEvt("App內瀏覽器配對"); sys("⚠️ 妳現在是用 " + INAPP[1] + " App 裡的瀏覽器開的，切換 App 時聊天室可能會消失。建議複製網址，用 Safari 或 Chrome 打開。", true); }
   // 新配對時說明換人規則（每台手機只出現前 3 次）
   if (!back) { const rn = store.get("les_rulenote", 0); if (rn < 3) { store.set("les_rulenote", rn + 1); sys("🛡️ 為了保護大家的安全，配對後 " + window.LES.NEXT_LOCK_SEC + " 秒內不能換人；1 分鐘內就換人或離開，下一次配對要等 " + window.LES.QUICK_SKIP_WAIT_SEC + " 秒。這樣可以減少一直刷人、騷擾和詐騙 💛"); } }
-  $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人"; $("endbar").classList.add("hide"); $("composer").classList.remove("hide");
+  $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人"; $("endbar").classList.add("hide"); $("b-avoid-end").classList.add("hide"); $("composer").classList.remove("hide");
   // 省流量：只讀「成員」和「對方小卡」，不再把整間聊天室（連全部訊息）下載一次；訊息由下面的 limitToLast(30) 負責
   room.child("members").once("value", async s => {
     const mem = s.val(); if (!mem) return ended();
@@ -1067,7 +1068,8 @@ function openRoom(id){
     peer = pf || {};
     // 「正在輸入…」只聽對方那一格，不聽自己的
     const ptRef = room.child("typing/" + peerUid);
-    const tp = ptRef.on("value", t => { bw("正在輸入", t); $("typing").innerHTML = t.val() === true ? esc(callName(peer)) + " 正在輸入<i></i><i></i><i></i>" : ""; });
+    const tp = ptRef.on("value", t => { bw("正在輸入", t); $("typing").innerHTML = t.val() === true ? esc(callName(peer)) + " 正在輸入<i></i><i></i><i></i>" : "";
+      if (t.val() === true) { const mm = [...document.querySelectorAll("#msgs .m.me")], lk = mm.length ? mm[mm.length - 1].dataset.k : ""; if (lk > peerRead) { peerRead = lk; updateSeen(); } } }); // 對方開始打字：我送出的都算已讀（不多送資料）
     offs.push(() => ptRef.off("value", tp));
     { const ri = recent.indexOf(peerUid); if (ri >= 0) recent.splice(ri, 1); recent.push(peerUid); if (recent.length > 10) recent.shift(); store.set("les_recent", recent); }
     $("peer-name").textContent = peer.name || LAZY;
@@ -1205,20 +1207,20 @@ function bubble(v, key){
   el.className = "m " + (v.u === uid ? "me" : "them"); el.dataset.k = key || ""; el.dataset.u = v.u || "";
   if (v.re && v.re.k) { const q = document.createElement("span"); q.className = "req"; q.dataset.to = v.re.k; q.textContent = (v.re.u === uid ? "妳" : callName(peer)) + "：" + v.re.t; el.appendChild(q); }
   el.appendChild(document.createTextNode(v.t)); el.dataset.t = v.t; $("msgs").appendChild(el);
-  if (v.u === uid) updateSeen();
+  if (v.u === uid) updateSeen(); else if (key && key > peerRead) { peerRead = key; updateSeen(); } // 對方回訊息：之前的訊息都算已讀
   if (hit(window.LES.CONTACT_WORDS, v.t) && !APP_RE.test(v.t) && !contactTipShown) {
     contactTipShown = true;
     sys("💡 要交換聯絡方式嗎？覺得聊得來再給就好，也可以先多聊幾句再決定。");
   }
   $("msgs").scrollTop = $("msgs").scrollHeight;
 }
-// 我最後一則訊息下面顯示「已送出」（已讀已拿掉，這個只在自己手機上畫，不花流量）
+// 我最後一則訊息下面顯示「已送出」／「已讀」：已讀是推斷的（對方開始打字或回訊息），只在自己手機上判斷，不花流量
 function updateSeen(){
   document.querySelectorAll("#msgs .seen").forEach(e => e.remove());
   const mine = [...document.querySelectorAll("#msgs .m.me")]; const last = mine[mine.length - 1];
   if (!last || !roomId) return;
   const tag = document.createElement("div"); tag.className = "seen";
-  tag.textContent = "已送出";
+  tag.textContent = peerRead && last.dataset.k && last.dataset.k <= peerRead ? "已讀" : "已送出";
   last.after(tag);
 }
 // 「正在輸入…」：狀態有變才送（開始打字送 true、停下來刪掉），切到背景就不送
@@ -1247,7 +1249,17 @@ function ended(reason, skipped){
   if (skipped) $("end-title").innerHTML = "對方換人了，不是妳的問題，<br>下一個會更好 💛"; else $("end-title").textContent = "👋 " + callName(peer) + " 已離開";
   $("endbar").classList.remove("hide"); $("composer").classList.add("hide");
   $("b-next").textContent = "找下一位";
+  endPeer = peerUid; $("b-avoid-end").classList.toggle("hide", !endPeer || blocked.has(endPeer));
 }
+// 對方先離開了也能「不想再遇到她」：只在按下時寫一筆（不算檢舉、不會停權）
+let endPeer = null;
+$("b-avoid-end").onclick = () => { const target = endPeer; if (!target) return;
+  confirmBox("不想再遇到她嗎？", "之後妳們不會再配到彼此。", "不想再遇到", async () => {
+    blocked.add(target); store.set("les_blocked", [...blocked]); $("b-avoid-end").classList.add("hide"); endPeer = null;
+    try { await db.ref("reports/" + target + "/" + uid).set({ r: "不想再遇到", ts: TS }); } catch(e){}
+    sys("好，之後不會再配到她了 🙈");
+  });
+};
 function cleanup(){ offs.forEach(f => { try { f(); } catch(e){} }); offs = []; }
 // 規則：配對後 1 分鐘內自己換人或離開 → 下一次配對前固定等 15 秒（不累加、沒有冷卻階梯）
 // 聊超過 1 分鐘才走、對方先走、檢舉對方：都不用等
@@ -1292,7 +1304,7 @@ async function leave(reason){
     try { await db.ref("rooms/" + id + "/state/" + uid).set(reason === "換人" ? "skip" : "left"); } catch(e){}
     setTimeout(() => db.ref("rooms/" + id).remove().catch(() => {}), 1500);
   }
-  $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人"; $("endbar").classList.add("hide"); $("composer").classList.remove("hide");
+  $("text").disabled = false; $("send").disabled = false; $("b-next").textContent = "換人"; $("endbar").classList.add("hide"); $("b-avoid-end").classList.add("hide"); $("composer").classList.remove("hide");
 }
 // 錯別字對策：比對前把文字整理一次（全形轉半形、轉小寫、常見簡體轉繁體、去掉字中間的空格／符號／表情）
 const S2T_S = "资汇转账帐钱点数储虚拟币货购职验证码礼赏约爱养见会杀踪骚扰诈骗银号电话机飞报级块", S2T_T = "資匯轉賬帳錢點數儲虛擬幣貨購職驗證碼禮賞約愛養見會殺蹤騷擾詐騙銀號電話機飛報級塊";
